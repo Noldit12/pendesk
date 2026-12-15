@@ -1,0 +1,10 @@
+{
+  "d2": 60.0,
+  "druckverhaeltnis": 2.2,
+  "schaufeln": 6,
+  "zwischenschaufeln": 6,
+  "rueckneigung": 35.0,
+  "werkstoff_rad": "2618-T61",
+  "werkstoff_gehaeuse": "AlSi7Mg0.3",
+  "drehrichtung": "gegen_uhrzeiger"
+}
