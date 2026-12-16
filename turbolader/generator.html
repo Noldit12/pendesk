@@ -1,0 +1,1498 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Turbolader-Generator</title>
+<meta name="claude:search" content="Parametrischer Generator für die Verdichterstufe eines Turboladers: Laufrad, Spiralgehäuse, Rückwand, Welle und Mutter werden aus Druckverhältnis und Größe ausgelegt und in 3D gezeigt. Jedes Teil bekommt eine frei wählbare Farbe und Oberfläche; Halbschnitt und Explosionsansicht sind schaltbar. Export als farbige STEP-Baugruppe, STL und Parameterdatei, ähnlich einem kleinen CAD-Konfigurator.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--ink:light-dark(#141210,#eeeae4);--panel:light-dark(#fff,#211e1b);--line:light-dark(#d3cec6,#3a3631);--muted:light-dark(#5d5750,#a59e95);--acc:light-dark(#c8371e,#e2583c);--accink:#fff;--feld:light-dark(#f6f4f1,#2a2622)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+.w{max-width:1440px;margin-inline:auto;padding-inline:clamp(12px,2.5vw,28px)}
+header.kopf{padding-block:20px 14px}
+h1{font-size:clamp(32px,4.4vw,50px);line-height:1.05;margin:0;font-weight:700;letter-spacing:-.01em}
+.kopf p{margin:8px 0 0;max-width:68ch;color:var(--muted)}
+h2{font-size:22px;line-height:1.15;margin:0 0 12px}
+h3{font-size:17px;margin:18px 0 8px}
+.haupt{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);padding-bottom:16px}
+@media(min-width:980px){.haupt{grid-template-columns:minmax(0,1.6fr) minmax(340px,1fr)}.buehne{position:sticky;top:12px;align-self:start}}
+#ansicht{position:relative;height:clamp(320px,62vh,760px);background:#dcd8d1;overflow:hidden;touch-action:none}
+#ansicht canvas{display:block;width:100%;height:100%}
+.werkzeug{position:absolute;left:10px;right:10px;bottom:10px;display:flex;flex-wrap:wrap;gap:8px}
+.werkzeug button{background:rgba(20,18,16,.78);color:#fff;border:0}
+.werkzeug button[aria-pressed=true]{background:var(--acc)}
+#status{position:absolute;left:10px;top:10px;max-width:calc(100% - 20px);display:flex;align-items:center;gap:10px;font-size:15px;color:#141210;background:rgba(255,255,255,.9);padding:8px 12px}
+#status .balken{flex:0 0 120px;height:6px;background:rgba(0,0,0,.15)}
+#status .balken i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+#status[hidden]{display:none}
+.zahlen{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));background:var(--panel);border-top:4px solid var(--acc)}
+.zahlen div{padding:10px 14px;border-right:1px solid var(--line)}
+.zahlen b{display:block;font-size:clamp(22px,2.3vw,30px);line-height:1.1;font-weight:700;white-space:nowrap}
+.zahlen span{font-size:13px;color:var(--muted)}
+.zahlen .hl b{color:var(--acc)}
+aside.regler{display:grid;gap:14px;align-content:start}
+.karte{background:var(--panel);padding:16px}
+.karte>p{margin:0 0 10px;color:var(--muted);font-size:15px}
+button,select,input{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:8px 14px;border:1px solid var(--line);background:var(--feld);cursor:pointer}
+button:hover{border-color:var(--ink)}
+button.haupt-b{background:var(--acc);border-color:var(--acc);color:var(--accink);font-weight:700}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input,select{min-height:44px;border:1px solid var(--line);background:var(--feld);padding:8px 10px;width:100%}
+.schemata{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.schemata button{display:flex;align-items:center;gap:8px}
+.schemata button i{display:flex;height:16px}
+.schemata button i b{width:10px;height:16px}
+.farbe{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:6px 10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.farbe input[type=color]{width:52px;height:44px;padding:3px;cursor:pointer}
+.farbe .n{font-weight:500}
+.farbe .opt{grid-column:2/4;display:grid;grid-template-columns:7.2em minmax(0,1fr);gap:8px}
+.farbe .zeigen{display:flex;align-items:center;gap:6px;font-size:15px;color:var(--muted)}
+.farbe .zeigen input{width:22px;min-height:22px}
+.felder{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px 12px}
+label.f{display:grid;gap:3px;align-content:start}
+label.f span{font-size:14px;font-weight:500;line-height:1.25}
+label.f span i{font-style:normal;color:var(--muted);font-weight:400}
+label.f small{font-size:13px;color:var(--muted);line-height:1.3}
+label.f.c{grid-template-columns:auto 1fr;align-items:center}
+label.f.c input{width:22px;min-height:22px}
+label.f.c small{grid-column:1/3}
+input.fehl{border-color:var(--acc);outline:2px solid var(--acc)}
+details{border-top:1px solid var(--line);padding-top:10px;margin-top:14px}
+summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+details h3:first-of-type{margin-top:6px}
+.knoepfe{display:flex;flex-wrap:wrap;gap:8px}
+.knoepfe+.knoepfe{margin-top:8px}
+.hinweis{font-size:14px;color:var(--muted);margin:10px 0 0}
+#meldung{min-height:1.4em;font-size:15px;margin:10px 0 0}
+.bericht{padding-block:8px 32px}
+.bericht .spalten{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:7px 10px 7px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--muted)}
+td.z{text-align:right;font-variant-numeric:tabular-nums}
+th[scope=row]{width:52%}
+.warn{background:var(--acc);color:var(--accink);padding:12px 16px;margin-bottom:16px}
+.warn ul{margin:0;padding-left:20px}
+.warn[hidden]{display:none}
+ul.liste{margin:0;padding-left:20px}
+footer{padding-block:4px 32px;color:var(--muted);font-size:14px}
+@media(max-width:600px){table{font-size:14px}.farbe .opt{grid-template-columns:1fr 1fr}}
+@media(prefers-reduced-motion:reduce){#status .balken i{transition:none}}
+</style>
+</head>
+<body>
+<header class="kopf w">
+  <h1>Turbolader-Generator</h1>
+  <p>Verdichterstufe mit Laufrad, Spiralgehäuse, Rückwand, Welle und Mutter. Größe und Betriebspunkt einstellen, jede Farbe frei wählen, als farbige STEP-Baugruppe oder STL speichern.</p>
+</header>
+
+<main class="w haupt">
+  <section class="buehne" aria-label="3D-Ansicht">
+    <div id="ansicht">
+      <canvas id="c" aria-label="3D-Modell der Verdichterstufe, mit Finger oder Maus drehbar"></canvas>
+      <div id="status"><div class="balken"><i id="fortschritt"></i></div><span id="statustext">Lade 3D-Bibliothek …</span></div>
+      <div class="werkzeug">
+        <button id="b_schnitt" aria-pressed="false">Halbschnitt</button>
+        <button id="b_explo" aria-pressed="false">Explosion</button>
+        <button id="b_dreh" aria-pressed="false">Drehen</button>
+        <button id="b_reset">Ansicht zurücksetzen</button>
+      </div>
+    </div>
+    <div class="zahlen" id="zahlen">
+      <div class="hl"><b id="k_dp">–</b><span>Überdruck in bar</span></div>
+      <div><b id="k_n">–</b><span>Drehzahl in 1/min</span></div>
+      <div><b id="k_m">–</b><span>Massenstrom in kg/s</span></div>
+      <div><b id="k_p">–</b><span>Leistung in kW</span></div>
+      <div><b id="k_d2">–</b><span>Laufrad D2 in mm</span></div>
+    </div>
+  </section>
+
+  <aside class="regler">
+    <section class="karte" aria-labelledby="h_farben">
+      <h2 id="h_farben">Farben</h2>
+      <p>Farbe und Oberfläche je Teil. Wird sofort im Modell und in den STEP-Dateien übernommen.</p>
+      <div class="schemata" id="schemata"></div>
+      <div id="farbliste"></div>
+      <div class="farbe">
+        <input type="color" id="f_hg" aria-label="Hintergrundfarbe der Ansicht">
+        <span class="n">Hintergrund der Ansicht</span>
+        <span></span>
+      </div>
+    </section>
+
+    <section class="karte" aria-labelledby="h_groesse">
+      <h2 id="h_groesse">Größe und Betriebspunkt</h2>
+      <p>Leere Felder werden berechnet; der berechnete Wert steht grau im Feld.</p>
+      <div class="felder" id="felder_haupt"></div>
+      <details id="mehr">
+        <summary>Alle weiteren Parameter</summary>
+        <div id="felder_mehr"></div>
+      </details>
+      <div class="knoepfe" style="margin-top:14px">
+        <button id="b_std">Standardwerte</button>
+      </div>
+    </section>
+
+    <section class="karte" aria-labelledby="h_export">
+      <h2 id="h_export">Export</h2>
+      <p>STEP und STL enthalten das Netzmodell (in mm) mit den gewählten Farben. Exakte CAD-Flächen liefert <code>generator.py</code> mit der Parameterdatei.</p>
+      <div id="exportknoepfe">
+        <div class="knoepfe">
+          <button class="haupt-b" id="e_zip">Alles als ZIP</button>
+          <button id="e_bg">Baugruppe STEP</button>
+        </div>
+        <div class="knoepfe">
+          <select id="e_teil" aria-label="Einzelteil für den Export" style="flex:1 1 180px;width:auto"></select>
+          <button id="e_stp">STEP</button>
+          <button id="e_stl">STL</button>
+        </div>
+        <div class="knoepfe">
+          <button id="e_json">Parameter (JSON)</button>
+          <button id="e_png">Bild (PNG)</button>
+        </div>
+      </div>
+      <div class="knoepfe" style="margin-top:8px"><button id="e_kopie">Parameter kopieren</button></div>
+      <p id="meldung" role="status"></p>
+    </section>
+  </aside>
+</main>
+
+<section class="w bericht" aria-labelledby="h_bericht">
+  <h2 id="h_bericht">Auslegung</h2>
+  <div class="warn" id="warnungen" hidden></div>
+  <div class="spalten" id="bericht"></div>
+</section>
+
+<footer class="w">Eindimensionale Auslegung mit Erfahrungswerten (Wirkungsgrad, Minderleistung nach Wiesner, Spannungsbeiwert). Kennfeld, Pumpgrenze und Festigkeit vor dem Bau mit CFD und FEM nachweisen. Erstinbetriebnahme nur hinter einer Schutzwand.</footer>
+
+<script>
+setTimeout(() => { if (!window.__turboBereit) { const t = document.getElementById('statustext'); if (t) t.textContent = 'Die 3D-Bibliothek konnte nicht geladen werden. Seite neu laden oder Internetverbindung prüfen.'; } }, 25000);
+</script>
+<script type="importmap">
+{"imports":{
+"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+"three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/",
+"three-mesh-bvh":"https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.10.0/build/index.module.js",
+"three-bvh-csg":"https://cdn.jsdelivr.net/npm/three-bvh-csg@0.0.19/build/index.module.js"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { Brush, Evaluator, ADDITION, SUBTRACTION, INTERSECTION } from 'three-bvh-csg';
+import { MeshBVH } from 'three-mesh-bvh';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
+// ==KERN-START==
+// ---------------------------------------------------------------- Auslegung (1D) - wie auslegung.py
+const GRAD = Math.PI / 180;
+const METRISCH = { 4: [7, 3.2, 3.3, 4.5], 5: [8, 4.7, 4.2, 5.5], 6: [10, 5.2, 5.0, 6.6], 8: [13, 6.8, 6.8, 9.0],
+  10: [16, 8.4, 8.5, 11.0], 12: [18, 10.8, 10.2, 13.5], 14: [21, 12.8, 12.0, 15.5], 16: [24, 14.8, 14.0, 17.5], 20: [30, 18.0, 17.5, 22.0] };
+const WERKSTOFFE_RAD = {
+  '2618-T61': ['EN AW-2618A T61 (AlCu2Mg1,5Ni), geschmiedet', 2760, 330e6],
+  '7075-T6': ['EN AW-7075 T6 (AlZn5,5MgCu)', 2810, 400e6],
+  'AlSi10Mg-AM': ['AlSi10Mg, 3D-Druck (LPBF), spannungsarmgeglüht', 2670, 200e6],
+  'Ti6Al4V': ['Ti-6Al-4V (3.7165)', 4430, 830e6],
+  '17-4PH': ['X5CrNiCuNb16-4 (17-4PH, H1025)', 7800, 1000e6] };
+const WERKSTOFFE_GEH = {
+  'AlSi7Mg0.3': ['EN AC-AlSi7Mg0,3 T6 (Guss)', 2680],
+  'EN-AW-6082': ['EN AW-6082 T6 (aus dem Vollen)', 2700],
+  'AlSi10Mg-AM': ['AlSi10Mg, 3D-Druck (LPBF)', 2670] };
+const DICHTE_STAHL = 7850, K_SPANNUNG = 0.45;
+const metrischAb = d => { for (const k of [4, 5, 6, 8, 10, 12, 14, 16, 20]) if (k >= d - 1e-9) return k; return 20; };
+const fz = (x, n = 2) => Number(x).toLocaleString('de-DE', { minimumFractionDigits: n, maximumFractionDigits: n });
+
+const STANDARD = {
+  druckverhaeltnis: 2.2, massenstrom: null, drehzahl: null, d2: 60, eintrittsdruck: 101325, eintrittstemperatur: 293.15,
+  kappa: 1.4, gaskonstante: 287.05, wirkungsgrad: 0.78, wirkungsgrad_laufrad: 0.9, durchflusszahl_austritt: 0.28,
+  spezifische_drehzahl: 0.85, versperrung_austritt: 0.9, inzidenz: 2, auslassgeschwindigkeit: 60,
+  schaufeln: 6, zwischenschaufeln: 6, rueckneigung: 35, nabenverhaeltnis: 0.3, induktor_max: 0.78, d1: null, b2: null,
+  axiallaenge: null, schaufeldicke_spitze: null, schaufeldicke_nabe: null, fussverstaerkung: null, zwischenschaufel_start: 0.3,
+  austrittsneigung: 0, radscheibe: null, wellendurchmesser: null, nabenlaenge_vorn: null, regelflaeche: false,
+  spitzenspalt: null, rueckspalt: null, radialspalt: null, diffusor_verhaeltnis: 1.55, spirale_faktor: 1, spirale_ar: null,
+  wandstaerke: null, einlass_durchmesser: null, einlass_laenge: null, auslass_durchmesser: null, auslass_kegelwinkel: 4.5,
+  drehrichtung: 'gegen_uhrzeiger', schrauben_anzahl: 6, schrauben_groesse: null, oring_schnur: null, wellenlaenge_hinten: null,
+  werkstoff_rad: '2618-T61', werkstoff_gehaeuse: 'AlSi7Mg0.3', feinheit: 64 };
+
+function spirale(r3, z_c, exz, r_min, ar_360, theta_start) {
+  const s = { r3, z_c, exz, r_min, ar_360, theta_start };
+  s.radius = th => {
+    const ar = s.ar_360 * Math.max(th, 0) / 360, e = s.exz;
+    const r = ar > 0 ? (ar * e + Math.sqrt((ar * e) ** 2 + 4 * Math.PI * ar * s.r3)) / (2 * Math.PI) : 0;
+    return (r ** 4 + s.r_min ** 4) ** 0.25;
+  };
+  s.mitte = th => s.r3 + s.exz * s.radius(th);
+  return s;
+}
+
+function auslegung(p) {
+  const a = { p, warnungen: [], hinweise: [] };
+  // ---- Thermodynamik
+  const k = p.kappa, R = p.gaskonstante, cp = a.cp = k * R / (k - 1), kx = (k - 1) / k;
+  const T01 = p.eintrittstemperatur, p01 = p.eintrittsdruck;
+  a.rho01 = p01 / (R * T01);
+  const b2b = p.rueckneigung * GRAD, z2 = p.schaufeln + p.zwischenschaufeln;
+  a.minderleistung = 1 - Math.sqrt(Math.cos(b2b)) / z2 ** 0.7;
+  a.arbeitszahl = a.minderleistung - p.durchflusszahl_austritt * Math.tan(b2b);
+  if (a.arbeitszahl <= 0.2) throw new Error('Arbeitszahl zu klein: Rückneigung oder Durchflusszahl verringern.');
+  let d2 = p.d2 ? p.d2 / 1000 : null, n = p.drehzahl || null, mdot = p.massenstrom || null;
+  if (d2 && n) {
+    a.u2 = Math.PI * d2 * n / 60; a.dh = a.arbeitszahl * a.u2 ** 2; a.dh_is = p.wirkungsgrad * a.dh;
+    a.pi_tt = (1 + a.dh_is / (cp * T01)) ** (1 / kx);
+    a.hinweise.push(`D2 und Drehzahl vorgegeben: Druckverhältnis wurde daraus berechnet (Vorgabe ${fz(p.druckverhaeltnis)} ignoriert).`);
+  } else {
+    a.pi_tt = p.druckverhaeltnis; a.dh_is = cp * T01 * (a.pi_tt ** kx - 1); a.dh = a.dh_is / p.wirkungsgrad;
+    a.u2 = Math.sqrt(a.dh / a.arbeitszahl);
+    if (d2) n = 60 * a.u2 / (Math.PI * d2); else if (n) d2 = 60 * a.u2 / (Math.PI * n);
+  }
+  if (mdot == null && !(d2 && n)) mdot = 0.18;
+  if (n == null) {
+    const q1 = mdot / a.rho01, w = p.spezifische_drehzahl * a.dh_is ** 0.75 / Math.sqrt(q1);
+    n = w * 60 / (2 * Math.PI); d2 = 60 * a.u2 / (Math.PI * n);
+  }
+  const w = 2 * Math.PI * n / 60;
+  if (mdot == null) {
+    mdot = (p.spezifische_drehzahl * a.dh_is ** 0.75 / w) ** 2 * a.rho01;
+    a.hinweise.push('Massenstrom aus der spezifischen Drehzahl berechnet.');
+  }
+  Object.assign(a, { n, omega: w, mdot, d2: d2 * 1000, r2: d2 * 500 });
+  a.ns = w * Math.sqrt(mdot / a.rho01) / a.dh_is ** 0.75;
+  if (!(a.ns >= 0.5 && a.ns <= 1.1))
+    a.warnungen.push(`Spezifische Drehzahl n_s = ${fz(a.ns)} liegt außerhalb 0,5–1,1: Wirkungsgrad deutlich schlechter als angenommen.`);
+  a.leistung = mdot * a.dh; a.moment = a.leistung / w; a.T02 = T01 + a.dh / cp; a.p02 = p01 * a.pi_tt;
+  a.c_u2 = a.arbeitszahl * a.u2; a.c_m2 = p.durchflusszahl_austritt * a.u2; a.c2 = Math.hypot(a.c_u2, a.c_m2);
+  a.alpha2 = Math.atan2(a.c_m2, a.c_u2) / GRAD;
+  const p02_rad = p01 * (1 + p.wirkungsgrad_laufrad * a.dh / (cp * T01)) ** (1 / kx);
+  a.T2 = a.T02 - a.c2 ** 2 / (2 * cp); a.p2 = p02_rad * (a.T2 / a.T02) ** (1 / kx); a.rho2 = a.p2 / (R * a.T2);
+  a.M2 = a.c2 / Math.sqrt(k * R * a.T2);
+  if (a.M2 > 1) a.warnungen.push(`Austritts-Machzahl M2 = ${fz(a.M2)} > 1: Druckverhältnis für eine Stufe zu hoch.`);
+
+  // ---- Laufrad
+  const D2 = a.d2, r2 = a.r2;
+  a.d_welle = p.wellendurchmesser || metrischAb(Math.max(4, 0.1 * D2));
+  if (!METRISCH[a.d_welle]) { a.d_welle = metrischAb(a.d_welle); a.hinweise.push(`Wellendurchmesser auf Normgewinde M${a.d_welle} gerundet.`); }
+  a.r_bund = 0.85 * a.d_welle; a.r_h1_min = Math.max(0.95 * a.d_welle, a.d_welle / 2 + 1.5);
+  a.spitzenspalt = p.spitzenspalt ?? Math.max(0.25, 0.005 * D2);
+  a.rueckspalt = p.rueckspalt ?? Math.max(0.3, 0.006 * D2);
+  a.radialspalt = p.radialspalt ?? Math.max(0.4, 0.008 * D2);
+  a.t_spitze = p.schaufeldicke_spitze || Math.max(0.5, 0.008 * D2);
+  a.t_nabe = p.schaufeldicke_nabe || 2.5 * a.t_spitze;
+  a.fuss = p.regelflaeche ? 0 : (p.fussverstaerkung ?? 0.6 * a.t_nabe);
+  a.t_scheibe = p.radscheibe || Math.max(1.5, 0.035 * D2);
+  a.l_nase = p.nabenlaenge_vorn || Math.max(3, 0.06 * D2);
+  a.b2 = p.b2 || mdot / (a.rho2 * a.c_m2 * p.versperrung_austritt) / (Math.PI * D2 / 1000) * 1000;
+  if (!(a.b2 / D2 >= 0.02 && a.b2 / D2 <= 0.12)) a.warnungen.push(`b2/D2 = ${fz(a.b2 / D2, 3)} ungewöhnlich (üblich 0,03–0,08).`);
+
+  const strom = rs => {
+    const rh = Math.max(p.nabenverhaeltnis * rs, a.r_h1_min);
+    if (rh >= 0.85 * rs) return null;
+    const A = Math.PI * ((rs / 1000) ** 2 - (rh / 1000) ** 2) * 0.97;
+    let c = mdot / (a.rho01 * A), T, rho, ok = false;
+    for (let i = 0; i < 200; i++) {
+      T = T01 - c * c / (2 * cp);
+      if (T <= 0) return null;
+      rho = a.rho01 * (T / T01) ** (1 / (k - 1));
+      const cn = mdot / (rho * A);
+      if (Math.abs(cn - c) < 1e-7) { ok = true; break; }
+      c = 0.5 * (c + cn);
+    }
+    if (!ok) return null;
+    if (c / Math.sqrt(k * R * T) > 0.75) return null;
+    return { rs, rh, c1: c, T1: T, rho1: rho, w1s: Math.hypot(c, w * rs / 1000) };
+  };
+  let best = null, grenze = false;
+  if (p.d1) {
+    best = strom(p.d1 / 2);
+    if (!best) throw new Error('Vorgegebener Induktordurchmesser zu klein (Eintritt sperrt).');
+  } else {
+    for (let i = 1; i <= 600; i++) {
+      const s = strom(r2 * (0.25 + i * (p.induktor_max - 0.25) / 600));
+      if (s && (!best || s.w1s < best.w1s)) best = s;
+    }
+    if (!best) throw new Error('Kein Induktor möglich: Massenstrom für diese Baugröße zu groß.');
+    grenze = best.rs > r2 * (p.induktor_max - 0.002);
+  }
+  if (grenze) a.warnungen.push('Induktor an der Grenze D1/D2 = induktor_max: Baugröße für den Massenstrom knapp (größeres D2 oder höhere Drehzahl wählen).');
+  Object.assign(a, { r_s1: best.rs, r_h1: best.rh, c1: best.c1, T1: best.T1, rho1: best.rho1, w1s: best.w1s });
+  a.Mw1s = a.w1s / Math.sqrt(k * R * a.T1);
+  if (a.Mw1s > 1.25) a.warnungen.push(`Relative Eintritts-Machzahl ${fz(a.Mw1s)} > 1,25: Stoßverluste, kleiner Kennfeldbereich.`);
+  a.trim = (a.r_s1 / r2) ** 2 * 100;
+  a.beta1s = Math.atan2(w * a.r_s1 / 1000, a.c1) / GRAD - p.inzidenz;
+  a.beta1h = Math.atan2(w * a.r_h1 / 1000, a.c1) / GRAD - p.inzidenz;
+  a.beta2 = p.rueckneigung;
+  a.l_ax = p.axiallaenge || 0.32 * D2;
+  if (a.l_ax < a.b2 * 2.5) throw new Error('Axiallänge zu klein im Verhältnis zur Austrittsbreite.');
+  const L = a.l_ax, b2 = a.b2;
+  a.nabe_bezier = [[a.r_h1, L], [a.r_h1, L - 0.55 * L], [r2 - 0.62 * (r2 - a.r_h1), 0], [r2, 0]];
+  a.deck_bezier = [[a.r_s1, L], [a.r_s1, L - 0.42 * (L - b2)], [r2 - 0.5 * (r2 - a.r_s1), b2], [r2, b2]];
+  const [wn, rhow, rp] = WERKSTOFFE_RAD[p.werkstoff_rad];
+  Object.assign(a, { werkstoff_rad_name: wn, dichte_rad: rhow, rp02_rad: rp });
+  a.sigma_ref = K_SPANNUNG * rhow * a.u2 ** 2; a.sicherheit = rp / a.sigma_ref; a.u2_grenz = Math.sqrt(rp / (K_SPANNUNG * rhow));
+  if (a.sicherheit < 1) a.warnungen.push(`FESTIGKEIT: u2 = ${fz(a.u2, 0)} m/s über der Grenze des Werkstoffs (~${fz(a.u2_grenz, 0)} m/s). Rad würde bersten.`);
+  else if (a.sicherheit < 1.3) a.warnungen.push(`Festigkeit knapp: Sicherheit ${fz(a.sicherheit)} (< 1,3). FEM-Nachweis zwingend.`);
+
+  // ---- Gehäuse
+  a.wand = p.wandstaerke || Math.max(3, 0.05 * D2);
+  a.z_diff = a.b2 + a.spitzenspalt;
+  a.r3 = p.diffusor_verhaeltnis * r2;
+  const ar = p.spirale_ar || 2 * Math.PI * a.b2 * a.c_m2 / a.c_u2 * p.spirale_faktor;
+  a.spirale = spirale(a.r3, a.z_diff / 2, 0.8, 0.65 * a.z_diff, ar, 8);
+  a.R_end = a.spirale.radius(360);
+  a.r_ind = a.r_s1 + a.spitzenspalt;
+  const d_ein = p.einlass_durchmesser || Math.round(2.4 * a.r_ind * 2) / 2;
+  a.r_ein = Math.max(d_ein / 2, a.r_ind);
+  a.l_ein = p.einlass_laenge || Math.max(15, 0.5 * D2);
+  const rho_aus = a.p02 / (p.gaskonstante * a.T02);
+  const d_aus = p.auslass_durchmesser || Math.ceil(Math.sqrt(4 * (mdot / (rho_aus * p.auslassgeschwindigkeit)) / Math.PI) * 1000 * 2) / 2;
+  a.r_aus = Math.max(d_aus / 2, a.R_end);
+  a.l_kegel = a.r_aus > a.R_end + 1e-6 ? (a.r_aus - a.R_end) / Math.tan(p.auslass_kegelwinkel * GRAD) : 0;
+  a.l_rohr = Math.max(20, 2 * a.r_aus);
+  a.c_aus = mdot / (rho_aus * Math.PI * (a.r_aus / 1000) ** 2);
+  a.stutzen_radius = (y, y0 = a.l_gerade) => {
+    if (a.l_kegel <= 0) return a.R_end;
+    const s = Math.min(1, Math.max(0, (y - y0) / a.l_kegel));
+    return a.R_end + (a.r_aus - a.R_end) * (3 * s * s - 2 * s ** 3);
+  };
+
+  // ---- Rückwand, Welle
+  const t = a.wand;
+  a.m_schraube = p.schrauben_groesse || (D2 < 45 ? 4 : D2 < 70 ? 5 : D2 < 110 ? 6 : D2 < 180 ? 8 : 10);
+  if (!METRISCH[a.m_schraube]) a.m_schraube = metrischAb(a.m_schraube);
+  [, , a.kernloch, a.durchgangsloch] = METRISCH[a.m_schraube];
+  a.r_tasche = r2 + a.radialspalt;
+  a.z_tasche = -(a.t_scheibe + a.rueckspalt);
+  a.r_zentrier = a.r_tasche + Math.max(2, 0.04 * r2);
+  let platz = false;
+  for (let i = 0; i < 400; i++) {
+    a.r_flansch = a.r3 - 0.2 * a.spirale.radius(360) - t - 1;
+    if (a.r_flansch - a.r_zentrier >= a.durchgangsloch + 3) { platz = true; break; }
+    a.r3 += 0.5; a.spirale.r3 = a.r3;
+  }
+  if (!platz) throw new Error('Kein Platz für den Schraubenkreis.');
+  if (Math.abs(a.r3 - p.diffusor_verhaeltnis * r2) > 1e-6) a.hinweise.push(`Diffusor auf r3/r2 = ${fz(a.r3 / r2)} vergrößert (Platz für Schrauben).`);
+  a.R_end = a.spirale.radius(360);
+  a.r_schraubenkreis = 0.5 * (a.r_zentrier + a.r_flansch);
+  a.gewindetiefe = 1.5 * a.m_schraube;
+  a.h_zentrier = Math.max(a.gewindetiefe + 3, -a.z_tasche + 4);
+  a.z_rueck = -a.h_zentrier;
+  a.h_flansch = Math.max(4, a.m_schraube);
+  a.r_wellenloch = a.r_bund + Math.max(0.3, 0.004 * D2);
+  a.oring = p.oring_schnur || (D2 < 50 ? 1.5 : D2 < 100 ? 2 : D2 < 160 ? 2.5 : 3);
+  a.nut_tiefe = 0.75 * a.oring; a.nut_breite = 1.35 * a.oring;
+  if (a.h_zentrier < a.nut_breite + 3) { a.h_zentrier = a.nut_breite + 3; a.z_rueck = -a.h_zentrier; }
+
+  // gerades Stück des Druckstutzens: Kegel darf weder Flansch noch Spiralanfang berühren
+  const sp = a.spirale, rcE = sp.mitte(360), innen = rcE - a.r_aus - t;
+  const l_min = Math.max(0.6 * a.R_end, Math.sqrt(Math.max(0, (a.r_flansch + 2) ** 2 - innen ** 2)));
+  const pkt = [];
+  for (let i = 0; i < 240; i++) {
+    const th = sp.theta_start + (180 - sp.theta_start) * i / 239, rc = sp.mitte(th), Rs = sp.radius(th) + t;
+    for (let j = 0; j < 48; j++) {
+      const ps = 2 * Math.PI * j / 48, rho = rc + Rs * Math.cos(ps);
+      const px = rho * Math.cos(th * GRAD), py = rho * Math.sin(th * GRAD), pz = sp.z_c + Rs * Math.sin(ps);
+      pkt.push([py, Math.hypot(px - rcE, pz - sp.z_c)]);
+    }
+  }
+  const frei = yc => pkt.every(([py, ab]) => py <= yc - 1 || ab >= a.stutzen_radius(py, yc) + t + 1);
+  let yc = l_min;
+  while (!frei(yc) && yc < 1e4) yc += 1;
+  a.l_gerade = yc;
+
+  [a.mutter_sw, a.mutter_h] = METRISCH[a.d_welle];
+  a.z_nase = a.l_ax + a.l_nase;
+  a.l_bund = Math.max(2, 0.05 * D2);
+  a.z_schulter = -a.t_scheibe - a.l_bund;
+  a.welle_hinten = p.wellenlaenge_hinten || Math.max(20, 0.5 * D2);
+  a.z_welle_ende = a.z_rueck - a.h_flansch - a.welle_hinten;
+  a.z_welle_vorn = a.z_nase + a.mutter_h + Math.max(1.5, 0.25 * a.d_welle);
+  if (2 * a.r_h1 < a.mutter_sw * 0.9) a.hinweise.push('Mutter ist breiter als der Nabenzapfen (optisch, funktional unkritisch).');
+  [a.werkstoff_geh_name, a.dichte_geh] = WERKSTOFFE_GEH[p.werkstoff_gehaeuse];
+  a.beschaufelung = beschaufelung(a);
+  return a;
+}
+
+// ---------------------------------------------------------------- Beschaufelung - wie verdichterrad.py
+const bez = (P, t) => { const u = 1 - t; return [0, 1].map(k => u ** 3 * P[0][k] + 3 * u * u * t * P[1][k] + 3 * u * t * t * P[2][k] + t ** 3 * P[3][k]); };
+const bez1 = (b, m) => { m = Math.min(1, Math.max(0, m)); const u = 1 - m; return u ** 3 * b[0] + 3 * u * u * m * b[1] + 3 * u * m * m * b[2] + m ** 3 * b[3]; };
+const bezPunkte = (P, n) => Array.from({ length: n }, (_, i) => bez(P, i / (n - 1)));
+
+function meridian(P, verl, n = 600) {
+  const r = [], z = [];
+  for (let i = 0; i < n; i++) { const q = bez(P, i / (n - 1)); r.push(q[0]); z.push(q[1]); }
+  for (let i = 1; i < 40; i++) { r.push(r[n - 1] + verl * i / 39); z.push(z[n - 1]); }
+  const l = [0];
+  for (let i = 1; i < r.length; i++) l.push(l[i - 1] + Math.hypot(r[i] - r[i - 1], z[i] - z[i - 1]));
+  const m = { r, z, l, n, l_te: l[n - 1], l_end: l.at(-1), theta: r.map(() => 0), beta: r.map(() => 0) };
+  m.u_te = m.l_te / m.l_end;
+  m.wickeln = b => {
+    const f = [];
+    for (let i = 0; i < l.length; i++) {
+      const mm = l[i] / m.l_te, be = mm > 1 ? b[3] : bez1(b, mm);
+      m.beta[i] = be; f.push(-Math.tan(be * GRAD) / r[i]);
+    }
+    m.theta[0] = 0;
+    for (let i = 1; i < l.length; i++) m.theta[i] = m.theta[i - 1] + 0.5 * (f[i] + f[i - 1]) * (l[i] - l[i - 1]);
+    return m.theta[n - 1];
+  };
+  m.bei = u => {
+    const lq = Math.min(m.l_end, Math.max(0, u * m.l_end));
+    let lo = 0, hi = l.length - 1;
+    while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (l[mid] <= lq) lo = mid; else hi = mid; }
+    const s = (lq - l[lo]) / (l[hi] - l[lo] || 1), ip = A => A[lo] + s * (A[hi] - A[lo]);
+    return [ip(r), ip(z), ip(m.theta), ip(m.beta)];
+  };
+  return m;
+}
+
+function beschaufelung(a) {
+  const bs = { ext: Math.max(1.5, 0.05 * a.d2) };
+  bs.nabe = meridian(a.nabe_bezier, bs.ext); bs.deck = meridian(a.deck_bezier, bs.ext);
+  const b2 = a.beta2;
+  const th_s = bs.deck.wickeln([a.beta1s, a.beta1s, b2, b2]);
+  const ziel = th_s + Math.tan(a.p.austrittsneigung * GRAD) * a.b2 / a.r2;
+  const f = x => bs.nabe.wickeln([a.beta1h, x, x, b2]) - ziel;
+  let lo = -60, hi = 85, flo = f(lo), fhi = f(hi), x;
+  if (flo * fhi > 0) {
+    x = Math.abs(flo) < Math.abs(fhi) ? lo : hi;
+    a.warnungen.push('Umschlingung von Nabe und Deckkontur nicht abgleichbar: Hinterkante geneigt.');
+  } else {
+    for (let i = 0; i < 80; i++) { const mid = 0.5 * (lo + hi), fm = f(mid); if (flo * fm <= 0) { hi = mid; fhi = fm; } else { lo = mid; flo = fm; } }
+    x = 0.5 * (lo + hi);
+  }
+  bs.nabe.wickeln([a.beta1h, x, x, b2]);
+  a.umschlingung_deck = -th_s / GRAD;
+  a.umschlingung_nabe = -bs.nabe.theta[bs.nabe.n - 1] / GRAD;
+  bs.dicke = s => Math.max(a.t_nabe + (a.t_spitze - a.t_nabe) * s, 0.5 * a.t_spitze) + a.fuss * Math.exp(-((Math.max(s, 0) / 0.14) ** 2));
+  bs.punkt = (phi, s, u0, dth) => {
+    const c = 0.5 * (1 - Math.cos(phi)), fdk = Math.tanh(3 * Math.sin(phi)) / Math.tanh(3), u = u0 + c * (1 - u0);
+    const [rh, zh, thh, bh] = bs.nabe.bei(u), [rs, zs, ths, bsd] = bs.deck.bei(u);
+    const r = rh + s * (rs - rh), z = zh + s * (zs - zh), th = thh + s * (ths - thh) + dth;
+    const be = Math.min(75, Math.max(-75, bh + s * (bsd - bh))) * GRAD;
+    const T = th + fdk * 0.5 * bs.dicke(s) / (r * Math.cos(be));
+    return [r * Math.cos(T), r * Math.sin(T), z];
+  };
+  return bs;
+}
+
+// ---------------------------------------------------------------- Netze (geschlossen, indiziert)
+function volumen(m) {
+  const p = m.p, ix = m.i; let v = 0;
+  for (let k = 0; k < ix.length; k += 3) {
+    const a = ix[k] * 3, b = ix[k + 1] * 3, c = ix[k + 2] * 3;
+    v += p[a] * (p[b + 1] * p[c + 2] - p[b + 2] * p[c + 1]) - p[a + 1] * (p[b] * p[c + 2] - p[b + 2] * p[c]) + p[a + 2] * (p[b] * p[c + 1] - p[b + 1] * p[c]);
+  }
+  return v / 6;
+}
+function ausrichten(m) {
+  if (volumen(m) < 0) for (let k = 0; k < m.i.length; k += 3) { const h = m.i[k + 1]; m.i[k + 1] = m.i[k + 2]; m.i[k + 2] = h; }
+  return m;
+}
+function rotation(profil, N, phase = Math.PI / N) {
+  const pr = profil.filter((q, k) => Math.hypot(q[0] - profil[(k + 1) % profil.length][0], q[1] - profil[(k + 1) % profil.length][1]) > 1e-9);
+  const p = [], i = [], ids = [];
+  for (const [r, z] of pr) {
+    if (r <= 1e-9) { ids.push({ a: true, v: p.length / 3 }); p.push(0, 0, z); }
+    else { ids.push({ a: false, v: p.length / 3 }); for (let j = 0; j < N; j++) { const w = phase + 2 * Math.PI * j / N; p.push(r * Math.cos(w), r * Math.sin(w), z); } }
+  }
+  for (let k = 0; k < pr.length; k++) {
+    const A = ids[k], B = ids[(k + 1) % pr.length];
+    if (A.a && B.a) continue;
+    for (let j = 0; j < N; j++) {
+      const j1 = (j + 1) % N;
+      if (!A.a && !B.a) i.push(A.v + j, B.v + j, B.v + j1, A.v + j, B.v + j1, A.v + j1);
+      else if (B.a) i.push(A.v + j, B.v, A.v + j1);
+      else i.push(A.v, B.v + j, B.v + j1);
+    }
+  }
+  return ausrichten({ p, i });
+}
+function rohr(ringe) {
+  const M = ringe[0].length, p = [], i = [];
+  for (const r of ringe) for (const q of r) p.push(q[0], q[1], q[2]);
+  for (let j = 0; j < ringe.length - 1; j++) for (let k = 0; k < M; k++) {
+    const a = j * M + k, b = j * M + (k + 1) % M; i.push(a, b, b + M, a, b + M, a + M);
+  }
+  const deckel = (ring, off, umk) => {
+    const c = [0, 1, 2].map(d => ring.reduce((s, q) => s + q[d], 0) / M), ci = p.length / 3;
+    p.push(...c);
+    for (let k = 0; k < M; k++) { const a = off + k, b = off + (k + 1) % M; umk ? i.push(ci, b, a) : i.push(ci, a, b); }
+  };
+  deckel(ringe[0], 0, true); deckel(ringe.at(-1), (ringe.length - 1) * M, false);
+  return ausrichten({ p, i });
+}
+function schaufelNetz(ringe) {           // Ringe mit 2n Punkten (Saug- und Druckseite), Deckel als Leiter
+  const M = ringe[0].length, n = M / 2, p = [], i = [];
+  for (const r of ringe) for (const q of r) p.push(q[0], q[1], q[2]);
+  for (let j = 0; j < ringe.length - 1; j++) for (let k = 0; k < M; k++) {
+    const a = j * M + k, b = j * M + (k + 1) % M; i.push(a, b, b + M, a, b + M, a + M);
+  }
+  const leiter = (off, umk) => {
+    const t = (x, y, z) => umk ? i.push(off + x, off + z, off + y) : i.push(off + x, off + y, off + z);
+    for (let k = 0; k < n; k++) {
+      const a = k, b = k + 1, c = 2 * n - k - 1, d = (2 * n - k) % (2 * n);
+      if (a === d) t(a, b, c); else if (b === c) t(a, b, d); else { t(a, b, c); t(a, c, d); }
+    }
+  };
+  leiter(0, true); leiter((ringe.length - 1) * M, false);
+  return ausrichten({ p, i });
+}
+function transformiere(m, f) {
+  const q = [];
+  for (let k = 0; k < m.p.length; k += 3) q.push(...f(m.p[k], m.p[k + 1], m.p[k + 2]));
+  return ausrichten({ p: q, i: m.i.slice() });
+}
+function vereinige(...ms) {             // disjunkte Netze zusammenlegen
+  const p = [], i = [];
+  for (const m of ms) { const o = p.length / 3; for (const x of m.p) p.push(x); for (const x of m.i) i.push(x + o); }
+  return { p, i };
+}
+const drehZ = (m, w) => { const c = Math.cos(w), s = Math.sin(w); return transformiere(m, (x, y, z) => [c * x - s * y, s * x + c * y, z]); };
+const verschiebe = (m, dx, dy, dz) => transformiere(m, (x, y, z) => [x + dx, y + dy, z + dz]);
+
+function versatz(P, d) {                // Kurve (r, z) um d nach außen versetzen (np.gradient-Tangenten)
+  const n = P.length;
+  return P.map((q, k) => {
+    const A = P[Math.max(0, k - 1)], B = P[Math.min(n - 1, k + 1)];
+    let tr = B[0] - A[0], tz = B[1] - A[1]; const l = Math.hypot(tr, tz); tr /= l; tz /= l;
+    return [q[0] - d * tz, q[1] + d * tr];
+  });
+}
+
+// ---------------------------------------------------------------- CSG
+const evaluator = new Evaluator();
+evaluator.attributes = ['position'];
+evaluator.useGroups = false;
+function zuGeo(m) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(m.p, 3));
+  if (m.i) g.setIndex(m.i);
+  return g;
+}
+function ausGeo(g) {                    // Ergebnis ohne drawRange, nicht indiziert -> {p, i}
+  const pos = g.attributes.position, ix = g.index;
+  const cnt = Math.min(g.drawRange.count, ix ? ix.count : pos.count);
+  const p = [], i = [];
+  if (ix) { for (let k = 0; k < pos.count * 3; k++) p.push(pos.array[k]); for (let k = 0; k < cnt; k++) i.push(ix.array[k]); }
+  else { for (let k = 0; k < cnt * 3; k++) p.push(pos.array[k]); for (let k = 0; k < cnt; k++) i.push(k); }
+  return { p, i };
+}
+function csg(a, b, op) {
+  const A = new Brush(zuGeo(a)), B = new Brush(zuGeo(b));
+  A.updateMatrixWorld(); B.updateMatrixWorld();
+  const r = evaluator.evaluate(A, B, op);
+  return ausGeo(r.geometry);
+}
+
+// ---------------------------------------------------------------- Teile
+function qualitaet(stufe) {
+  return { schnell: { N: 72, n: 20, S: 15, M: 36, dth: 3 }, normal: { N: 120, n: 32, S: 23, M: 48, dth: 2 },
+    fein: { N: 180, n: 48, S: 33, M: 72, dth: 1.25 } }[stufe] || { N: 120, n: 32, S: 23, M: 48, dth: 2 };
+}
+
+function verdichterrad(a, Q) {
+  const bs = a.beschaufelung, p = a.p, rb = a.d_welle / 2;
+  const fa = Math.min(0.6, 0.15 * a.r_h1);
+  const nabeKontur = bezPunkte(a.nabe_bezier, 48).slice(1);
+  const nabe = rotation([[rb, a.z_nase], [a.r_h1 - fa, a.z_nase], [a.r_h1, a.z_nase - fa], [a.r_h1, a.l_ax], ...nabeKontur,
+    [a.r2, -a.t_scheibe], [a.r_bund, -a.t_scheibe], [a.r_bund, a.z_schulter], [rb, a.z_schulter]], Q.N);
+  const deckKontur = bezPunkte(a.deck_bezier, 48).slice(1);
+  const oben = a.z_nase + 20, unten = a.z_schulter - 20;
+  const huelle = rotation([[0, oben], [a.r_s1, oben], [a.r_s1, a.l_ax], ...deckKontur, [a.r2, unten], [0, unten]], Q.N);
+  const spannen = p.regelflaeche ? [-0.12, 1.12] : Array.from({ length: Q.S }, (_, k) => -0.12 + 1.24 * k / (Q.S - 1));
+  const schaufel = (u0, dth) => {
+    const ring = s => {
+      const r = [];
+      for (let k = 0; k < 2 * Q.n; k++) r.push(bs.punkt(Math.PI * k / Q.n, s, u0, dth));
+      return r;
+    };
+    let ringe;
+    if (p.regelflaeche) {             // Regelfläche: lineare Verbindung der beiden Endschnitte
+      const r0 = ring(-0.12), r1 = ring(1.12);
+      ringe = Array.from({ length: 9 }, (_, j) => r0.map((q, k) => q.map((x, d) => x + (r1[k][d] - x) * j / 8)));
+    } else ringe = spannen.map(ring);
+    return csg(schaufelNetz(ringe), huelle, INTERSECTION);
+  };
+  const teilung = 2 * Math.PI / p.schaufeln, alle = [];
+  const haupt = schaufel(0, 0);
+  for (let k = 0; k < p.schaufeln; k++) alle.push(drehZ(haupt, k * teilung));
+  if (p.zwischenschaufeln) {
+    if (p.zwischenschaufeln !== p.schaufeln)
+      a.warnungen.push('Zwischenschaufelzahl ungleich Hauptschaufelzahl: Zwischenschaufeln werden gleichmäßig verteilt, nicht mittig im Kanal.');
+    const zw = schaufel(p.zwischenschaufel_start * bs.deck.u_te, 0.5 * teilung);
+    for (let k = 0; k < p.zwischenschaufeln; k++) alle.push(drehZ(zw, k * 2 * Math.PI / p.zwischenschaufeln));
+  }
+  return csg(nabe, vereinige(...alle), ADDITION);
+}
+
+function spiralRinge(a, Q, extra, von, bis, mitStutzen, zugabe = 0) {
+  const sp = a.spirale, ringe = [], M = Q.M;
+  const kreis = (cx, cy, cz, ex, ey, rr) => Array.from({ length: M }, (_, k) => {
+    const ps = 2 * Math.PI * k / M; return [cx + rr * Math.cos(ps) * ex, cy + rr * Math.cos(ps) * ey, cz + rr * Math.sin(ps)];
+  });
+  const nth = Math.max(2, Math.ceil((bis - von) / Q.dth));
+  for (let k = 0; k <= nth; k++) {
+    const th = von + (bis - von) * k / nth, w = th * GRAD, rc = sp.mitte(th);
+    ringe.push(kreis(rc * Math.cos(w), rc * Math.sin(w), sp.z_c, Math.cos(w), Math.sin(w), sp.radius(th) + extra));
+  }
+  if (mitStutzen) {
+    const rcE = sp.mitte(360), ende = a.l_gerade + a.l_kegel + a.l_rohr;
+    const schritt = rcE * Q.dth * GRAD, ny = Math.max(4, Math.ceil(ende / schritt));
+    for (let k = 1; k <= ny; k++) { const y = ende * k / ny; ringe.push(kreis(rcE, y, sp.z_c, 1, 0, a.stutzen_radius(y) + extra)); }
+    if (zugabe > 0) ringe.push(kreis(rcE, ende + zugabe, sp.z_c, 1, 0, a.r_aus + extra));
+  }
+  return ringe;
+}
+
+function wulst(r, h, b, t, N) {          // Ring (lokal um z ab z = 0), innen in der Wand verankert
+  const f = Math.min(h, 0.45 * b), ri = r - 0.5 * t;
+  return rotation([[ri, 0], [r, 0], [r + h, f], [r + h, b - f], [r, b], [ri, b]], N);
+}
+
+function gehaeuse(a, Q) {
+  const t = a.wand, sp = a.spirale, L = a.l_ax;
+  const l_vor = Math.max(2, 0.08 * a.d2), l_konus = (a.r_ein - a.r_ind) / Math.tan(12 * GRAD);
+  const z_k1 = L + l_vor, z_k2 = z_k1 + l_konus;
+  const wulst_h = Math.max(1, 0.05 * a.r_ein), wulst_b = 2.5 * wulst_h, wulst_abst = Math.max(3, 0.3 * a.r_ein);
+  const z_ende = Math.max(L + a.l_ein, z_k2 + wulst_abst + wulst_b + 3);
+  a.z_einlass = z_ende;
+  const deck = bezPunkte(a.deck_bezier, 60);
+  const innen = versatz(deck, a.spitzenspalt).slice(1), aussen = versatz(deck, a.spitzenspalt + t).slice(1);
+  innen[innen.length - 1] = [a.r2, a.z_diff]; aussen[aussen.length - 1] = [a.r2, a.z_diff + t];
+  const kern = rotation([[0, z_ende], [a.r_ein + t, z_ende], [a.r_ein + t, z_k2], [a.r_ind + t, z_k1], [a.r_ind + t, L], ...aussen,
+    [a.r3, a.z_diff + t], [a.r3, a.z_rueck], [0, a.z_rueck]], Q.N);
+  const r_aus_diff = a.r3 + sp.r_min;
+  const raum = rotation([[0, z_ende + 1], [a.r_ein, z_ende + 1], [a.r_ein, z_k2], [a.r_ind, z_k1], [a.r_ind, L], ...innen,
+    [r_aus_diff, a.z_diff], [r_aus_diff, 0], [a.r_zentrier, 0], [a.r_zentrier, a.z_rueck - 1], [0, a.z_rueck - 1]], Q.N);
+  const schale = csg(rohr(spiralRinge(a, Q, t, sp.theta_start, 180, false)), rohr(spiralRinge(a, Q, t, 180, 360, true)), ADDITION);
+  const kanal = csg(rohr(spiralRinge(a, Q, 0, sp.theta_start, 180, false)), rohr(spiralRinge(a, Q, 0, 180, 360, true, 1)), ADDITION);
+  const rcE = sp.mitte(360), y_w = a.l_gerade + a.l_kegel + a.l_rohr - wulst_abst - wulst_b;
+  const h_aus = Math.max(1, 0.05 * a.r_aus);
+  const ausWulst = transformiere(wulst(a.r_aus + t, h_aus, 2.5 * h_aus, t, Q.M), (x, y, z) => [rcE + x, y_w + z, sp.z_c - y]);
+  const einWulst = verschiebe(wulst(a.r_ein + t, wulst_h, wulst_b, t, Q.N), 0, 0, z_ende - wulst_abst - wulst_b);
+  let voll = csg(kern, schale, ADDITION);
+  voll = csg(voll, vereinige(ausWulst, einWulst), ADDITION);
+  const leer = csg(raum, kanal, ADDITION);
+  let geh = csg(voll, leer, SUBTRACTION);
+  const spitze = (a.kernloch / 2) / Math.tan(59 * GRAD), tiefe = a.gewindetiefe + 0.01, loecher = [];
+  const loch = rotation([[0, 0], [a.kernloch / 2, 0], [a.kernloch / 2, tiefe], [0, tiefe + spitze]], 24);
+  for (let k = 0; k < a.p.schrauben_anzahl; k++) {
+    const w = 2 * Math.PI * (k + 0.5) / a.p.schrauben_anzahl;
+    loecher.push(verschiebe(loch, a.r_schraubenkreis * Math.cos(w), a.r_schraubenkreis * Math.sin(w), a.z_rueck - 0.01));
+  }
+  geh = csg(geh, vereinige(...loecher), SUBTRACTION);
+  return geh;
+}
+
+function rueckwand(a, Q) {
+  const f = 0.5, zn = a.z_rueck / 2, z1 = zn + a.nut_breite / 2, z2 = zn - a.nut_breite / 2, rz = a.r_zentrier;
+  const rw = rotation([[a.r_wellenloch, a.z_tasche], [a.r_tasche, a.z_tasche], [a.r_tasche, 0], [rz - f, 0], [rz, -f], [rz, z1],
+    [rz - a.nut_tiefe, z1], [rz - a.nut_tiefe, z2], [rz, z2], [rz, a.z_rueck], [a.r_flansch - f, a.z_rueck], [a.r_flansch, a.z_rueck - f],
+    [a.r_flansch, a.z_rueck - a.h_flansch + f], [a.r_flansch - f, a.z_rueck - a.h_flansch], [a.r_wellenloch, a.z_rueck - a.h_flansch]], Q.N);
+  const loch = rotation([[0, 0], [a.durchgangsloch / 2, 0], [a.durchgangsloch / 2, a.h_flansch + 2], [0, a.h_flansch + 2]], 24), l = [];
+  for (let k = 0; k < a.p.schrauben_anzahl; k++) {
+    const w = 2 * Math.PI * (k + 0.5) / a.p.schrauben_anzahl;
+    l.push(verschiebe(loch, a.r_schraubenkreis * Math.cos(w), a.r_schraubenkreis * Math.sin(w), a.z_rueck - a.h_flansch - 1));
+  }
+  return csg(rw, vereinige(...l), SUBTRACTION);
+}
+
+function welle(a, Q) {
+  const r = a.d_welle / 2, rb = a.r_bund, f = Math.min(0.5, 0.1 * a.d_welle);
+  return rotation([[0, a.z_welle_vorn], [r - f, a.z_welle_vorn], [r, a.z_welle_vorn - f], [r, a.z_schulter], [rb, a.z_schulter],
+    [rb, a.z_welle_ende + f], [rb - f, a.z_welle_ende], [0, a.z_welle_ende]], Math.max(48, Q.N / 2));
+}
+
+function mutter(a, Q) {
+  const s = a.mutter_sw, m = a.mutter_h, eck = s / Math.sqrt(3), rw = 0.475 * s, re = eck + 0.2;
+  const h = (re - rw) * Math.tan(30 * GRAD);
+  const sechs = z => Array.from({ length: 6 }, (_, k) => [eck * Math.cos(k * Math.PI / 3), eck * Math.sin(k * Math.PI / 3), z]);
+  const prisma = rohr([sechs(-0.05), sechs(m + 0.05)]);
+  const fase = rotation([[a.d_welle / 2, 0], [rw, 0], [re, h], [re, m - h], [rw, m], [a.d_welle / 2, m]], Math.max(48, Q.N / 2));
+  return verschiebe(csg(prisma, fase, INTERSECTION), 0, 0, a.z_nase);
+}
+
+const TEILE = [
+  { id: 'rad', name: 'Verdichterrad', datei: '01_Verdichterrad' },
+  { id: 'geh', name: 'Verdichtergehäuse', datei: '02_Verdichtergehaeuse' },
+  { id: 'rw', name: 'Rückwand', datei: '03_Rueckwand' },
+  { id: 'welle', name: 'Welle', datei: '04_Welle' },
+  { id: 'mutter', name: 'Wellenmutter', datei: '05_Wellenmutter' }];
+
+function spiegelY(m) { return transformiere(m, (x, y, z) => [x, -y, z]); }
+
+// Erzeugt alle Teile; melde(text, anteil) für den Fortschritt, warte() gibt dem Browser Luft
+async function erzeugeTeile(a, Q, melde = () => {}, warte = async () => {}) {
+  const t = {};
+  const schritte = [['rad', 'Verdichterrad', () => verdichterrad(a, Q)], ['geh', 'Gehäuse mit Spirale', () => gehaeuse(a, Q)],
+    ['rw', 'Rückwand', () => rueckwand(a, Q)], ['welle', 'Welle', () => welle(a, Q)], ['mutter', 'Wellenmutter', () => mutter(a, Q)]];
+  for (let k = 0; k < schritte.length; k++) {
+    melde(schritte[k][1], k / schritte.length); await warte();
+    t[schritte[k][0]] = schritte[k][2]();
+  }
+  if (a.p.drehrichtung === 'uhrzeiger') { t.rad = spiegelY(t.rad); t.geh = spiegelY(t.geh); }
+  melde('Fertig', 1);
+  return t;
+}
+
+// ---------------------------------------------------------------- Netzpflege: verschweißen, T-Stöße schließen
+function verschweisse(m, tol = 1e-4) {
+  const map = new Map(), p = [], neu = [];
+  for (let k = 0; k < m.p.length / 3; k++) {
+    const x = m.p[3 * k], y = m.p[3 * k + 1], z = m.p[3 * k + 2];
+    const key = Math.round(x / tol) + ',' + Math.round(y / tol) + ',' + Math.round(z / tol);
+    let id = map.get(key);
+    if (id === undefined) { id = p.length / 3; map.set(key, id); p.push(x, y, z); }
+    neu.push(id);
+  }
+  const i = [];
+  for (let k = 0; k < m.i.length; k += 3) {
+    const a = neu[m.i[k]], b = neu[m.i[k + 1]], c = neu[m.i[k + 2]];
+    if (a === b || b === c || a === c) continue;
+    let flach = false;                  // Nadel-/Kappendreiecke (Ecke liegt auf der Gegenkante) entfernen: werden zu T-Stößen
+    for (const [u, v, w] of [[a, b, c], [b, c, a], [c, a, b]]) {
+      const dx = p[3 * v] - p[3 * u], dy = p[3 * v + 1] - p[3 * u + 1], dz = p[3 * v + 2] - p[3 * u + 2], l2 = dx * dx + dy * dy + dz * dz;
+      const px = p[3 * w] - p[3 * u], py = p[3 * w + 1] - p[3 * u + 1], pz = p[3 * w + 2] - p[3 * u + 2], s = (px * dx + py * dy + pz * dz) / l2;
+      if (s > 0 && s < 1) { const qx = px - s * dx, qy = py - s * dy, qz = pz - s * dz; if (qx * qx + qy * qy + qz * qz < 1e-10) { flach = true; break; } }
+    }
+    if (!flach) i.push(a, b, c);
+  }
+  return { p, i };
+}
+function randKanten(m) {
+  const E = new Map();
+  for (let k = 0; k < m.i.length; k += 3) for (let j = 0; j < 3; j++) {
+    const a = m.i[k + j], b = m.i[k + (j + 1) % 3], key = a < b ? a + ',' + b : b + ',' + a;
+    E.set(key, (E.get(key) || 0) + 1);
+  }
+  const r = [];
+  for (const [key, n] of E) if (n % 2) r.push(key.split(',').map(Number));
+  return r;
+}
+function schliesseTStoesse(m) {
+  for (let lauf = 0; lauf < 6; lauf++) {
+    const rand = randKanten(m);
+    if (!rand.length) return { ...m, offen: 0 };
+    const P = m.p, vs = [...new Set(rand.flat())];
+    const zelle = 1, gitter = new Map(), schl = (x, y, z) => Math.floor(x / zelle) + ',' + Math.floor(y / zelle) + ',' + Math.floor(z / zelle);
+    for (const v of vs) { const k = schl(P[3 * v], P[3 * v + 1], P[3 * v + 2]); (gitter.get(k) || gitter.set(k, []).get(k)).push(v); }
+    const teilung = new Map();
+    for (const [a, b] of rand) {
+      const ax = P[3 * a], ay = P[3 * a + 1], az = P[3 * a + 2], dx = P[3 * b] - ax, dy = P[3 * b + 1] - ay, dz = P[3 * b + 2] - az;
+      const l2 = dx * dx + dy * dy + dz * dz; if (l2 < 1e-12) continue;
+      const zellen = new Set(), ns = Math.ceil(Math.sqrt(l2) / (0.5 * zelle)) + 1;
+      for (let q = 0; q <= ns; q++) {
+        const X = Math.floor((ax + dx * q / ns) / zelle), Y = Math.floor((ay + dy * q / ns) / zelle), Z = Math.floor((az + dz * q / ns) / zelle);
+        for (let u = -1; u <= 1; u++) for (let v = -1; v <= 1; v++) for (let w = -1; w <= 1; w++) zellen.add((X + u) + ',' + (Y + v) + ',' + (Z + w));
+      }
+      const auf = [];
+      for (const key of zellen) {
+        for (const v of gitter.get(key) || []) {
+          if (v === a || v === b) continue;
+          const px = P[3 * v] - ax, py = P[3 * v + 1] - ay, pz = P[3 * v + 2] - az, s = (px * dx + py * dy + pz * dz) / l2;
+          if (s <= 1e-6 || s >= 1 - 1e-6) continue;
+          const qx = px - s * dx, qy = py - s * dy, qz = pz - s * dz;
+          if (qx * qx + qy * qy + qz * qz < 1e-8) auf.push([s, v]);
+        }
+      }
+      if (auf.length) { auf.sort((u, w) => u[0] - w[0]); teilung.set(a + ',' + b, auf.map(q => q[1])); teilung.set(b + ',' + a, auf.map(q => q[1]).reverse()); }
+    }
+    if (!teilung.size) return { ...m, offen: rand.length };
+    const i = [];
+    for (let k = 0; k < m.i.length; k += 3) {
+      const t = [m.i[k], m.i[k + 1], m.i[k + 2]];
+      let j = [0, 1, 2].find(j => teilung.has(t[j] + ',' + t[(j + 1) % 3]));
+      if (j === undefined) { i.push(...t); continue; }
+      const a = t[j], b = t[(j + 1) % 3], c = t[(j + 2) % 3], kette = [a, ...teilung.get(a + ',' + b), b];
+      for (let q = 0; q < kette.length - 1; q++) i.push(kette[q], kette[q + 1], c);
+    }
+    m = { p: m.p, i };
+  }
+  return { ...m, offen: randKanten(m).length };
+}
+
+function gleichgerichtet(m) {
+  const H = new Set(); let n = 0;
+  for (let k = 0; k < m.i.length; k += 3) for (let j = 0; j < 3; j++) {
+    const h = m.i[k + j] + ',' + m.i[k + (j + 1) % 3]; if (H.has(h)) n++; else H.add(h);
+  }
+  return n;
+}
+function exportNetz(m) {                // verschweißen; T-Stöße schließen, wenn das Ergebnis sauber ist
+  const w = verschweisse(m), s = schliesseTStoesse(w);
+  if (s.offen === 0 && gleichgerichtet(s) === 0) return { p: s.p, i: s.i, dicht: true };
+  return { p: w.p, i: w.i, dicht: false };
+}
+
+function kennwerte(m, dichte) {        // Volumen [mm³], Masse [kg], Trägheit um z [kg mm²], Schwerpunkt
+  const p = m.p, ix = m.i; let V = 0, Sx = 0, Sy = 0, Sz = 0, Ixx = 0, Iyy = 0;
+  for (let k = 0; k < ix.length; k += 3) {
+    const a = ix[k] * 3, b = ix[k + 1] * 3, c = ix[k + 2] * 3;
+    const ax = p[a], ay = p[a + 1], az = p[a + 2], bx = p[b], by = p[b + 1], bz = p[b + 2], cx = p[c], cy = p[c + 1], cz = p[c + 2];
+    const v = (ax * (by * cz - bz * cy) - ay * (bx * cz - bz * cx) + az * (bx * cy - by * cx)) / 6;
+    V += v; Sx += v * (ax + bx + cx) / 4; Sy += v * (ay + by + cy) / 4; Sz += v * (az + bz + cz) / 4;
+    Ixx += v / 10 * (ax * ax + bx * bx + cx * cx + ax * bx + ax * cx + bx * cx);
+    Iyy += v / 10 * (ay * ay + by * by + cy * cy + ay * by + ay * cy + by * cy);
+  }
+  const masse = V * 1e-9 * dichte;
+  return { volumen: V, masse, traegheit: (Ixx + Iyy) * 1e-9 * dichte, schwerpunkt: [Sx / V, Sy / V, Sz / V], exzentrizitaet: Math.hypot(Sx / V, Sy / V) };
+}
+
+function abstand(m1, m2) {               // kleinster Abstand zweier Netze (0 = Berührung/Durchdringung)
+  const g1 = zuGeo(m1), g2 = zuGeo(m2);
+  const bvh = new MeshBVH(g1);
+  g2.boundsTree = new MeshBVH(g2);
+  const t1 = {}, t2 = {};
+  const r = bvh.closestPointToGeometry(g2, new THREE.Matrix4(), t1, t2, 0, 1e9);
+  return r ? t1.distance : null;
+}
+
+// ---------------------------------------------------------------- Exporte: STEP (facettiert, farbig), STL, ZIP
+const stepText = t => String(t).replace(/\\/g, '\\\\').replace(/'/g, "''")
+  .replace(/[^\x20-\x7e]/g, ch => '\\X2\\' + ch.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0') + '\\X0\\');
+function stepDatei(name, teile, farben) {   // teile: [{name, netz}] (verschweißt, global), farben: [[r,g,b] 0..1]
+  const L = [], add = s => { L.push(s); return '#' + L.length; };
+  const ac = add("APPLICATION_CONTEXT('core data for automotive mechanical design processes')");
+  add(`APPLICATION_PROTOCOL_DEFINITION('international standard','automotive_design',2000,${ac})`);
+  const pc = add(`PRODUCT_CONTEXT('',${ac},'mechanical')`), pdc = add(`PRODUCT_DEFINITION_CONTEXT('part definition',${ac},'design')`);
+  const lu = add('(LENGTH_UNIT()NAMED_UNIT(*)SI_UNIT(.MILLI.,.METRE.))'), au = add('(NAMED_UNIT(*)PLANE_ANGLE_UNIT()SI_UNIT($,.RADIAN.))');
+  const su = add('(NAMED_UNIT(*)SI_UNIT($,.STERADIAN.)SOLID_ANGLE_UNIT())');
+  const um = add(`UNCERTAINTY_MEASURE_WITH_UNIT(LENGTH_MEASURE(1.E-04),${lu},'distance_accuracy_value','confusion accuracy')`);
+  const ctx = add(`(GEOMETRIC_REPRESENTATION_CONTEXT(3)GLOBAL_UNCERTAINTY_ASSIGNED_CONTEXT((${um}))GLOBAL_UNIT_ASSIGNED_CONTEXT((${lu},${au},${su}))REPRESENTATION_CONTEXT('Context3D','3D Context'))`);
+  const ursprung = () => add(`AXIS2_PLACEMENT_3D('',${add("CARTESIAN_POINT('',(0.,0.,0.))")},${add("DIRECTION('',(0.,0.,1.))")},${add("DIRECTION('',(1.,0.,0.))")})`);
+  const s = x => { const t = x.toFixed(4); return t === '-0.0000' ? '0.0000' : t; };
+  const produkt = nm => {
+    const pr = add(`PRODUCT('${stepText(nm)}','${stepText(nm)}','',(${pc}))`);
+    add(`PRODUCT_RELATED_PRODUCT_CATEGORY('part',$,(${pr}))`);
+    const pd = add(`PRODUCT_DEFINITION('design','',${add(`PRODUCT_DEFINITION_FORMATION('','',${pr})`)},${pdc})`);
+    return { pd, pds: add(`PRODUCT_DEFINITION_SHAPE('','',${pd})`) };
+  };
+  const koerper = [];
+  teile.forEach((t, k) => {
+    const m = t.netz, pts = [];
+    for (let v = 0; v < m.p.length; v += 3) pts.push(add(`CARTESIAN_POINT('',(${s(m.p[v])},${s(m.p[v + 1])},${s(m.p[v + 2])}))`));
+    const fl = [];
+    for (let q = 0; q < m.i.length; q += 3) {
+      const loop = add(`POLY_LOOP('',(${pts[m.i[q]]},${pts[m.i[q + 1]]},${pts[m.i[q + 2]]}))`);
+      fl.push(add(`FACE('',(${add(`FACE_OUTER_BOUND('',${loop},.T.)`)}))`));
+    }
+    const fb = add(`FACETED_BREP('${stepText(t.name)}',${add(`CLOSED_SHELL('',(${fl.join(',')}))`)})`);
+    const [r, g, b] = farben[k];
+    const col = add(`COLOUR_RGB('',${r.toFixed(4)},${g.toFixed(4)},${b.toFixed(4)})`);
+    const st = add(`SURFACE_STYLE_USAGE(.BOTH.,${add(`SURFACE_SIDE_STYLE('',(${add(`SURFACE_STYLE_FILL_AREA(${add(`FILL_AREA_STYLE('',(${add(`FILL_AREA_STYLE_COLOUR('',${col})`)}))`)})`)}))`)})`);
+    const si = add(`STYLED_ITEM('color',(${add(`PRESENTATION_STYLE_ASSIGNMENT((${st}))`)}),${fb})`);
+    add(`MECHANICAL_DESIGN_GEOMETRIC_PRESENTATION_REPRESENTATION('',(${si}),${ctx})`);
+    koerper.push({ name: t.name, fb });
+  });
+  if (koerper.length === 1) {
+    const pr = produkt(koerper[0].name);
+    const rep = add(`FACETED_BREP_SHAPE_REPRESENTATION('${stepText(koerper[0].name)}',(${ursprung()},${koerper[0].fb}),${ctx})`);
+    add(`SHAPE_DEFINITION_REPRESENTATION(${pr.pds},${rep})`);
+  } else {                               // Baugruppe: Hauptprodukt mit Einzelteilen (Lage = Identität)
+    const bg = produkt(name), u0 = ursprung(), lagen = koerper.map(() => ursprung());
+    const bgRep = add(`SHAPE_REPRESENTATION('${stepText(name)}',(${u0},${lagen.join(',')}),${ctx})`);
+    add(`SHAPE_DEFINITION_REPRESENTATION(${bg.pds},${bgRep})`);
+    koerper.forEach((kb, k) => {
+      const pr = produkt(kb.name), uk = ursprung();
+      const rep = add(`FACETED_BREP_SHAPE_REPRESENTATION('${stepText(kb.name)}',(${uk},${kb.fb}),${ctx})`);
+      add(`SHAPE_DEFINITION_REPRESENTATION(${pr.pds},${rep})`);
+      const nauo = add(`NEXT_ASSEMBLY_USAGE_OCCURRENCE('${k + 1}','${stepText(kb.name)}','',${bg.pd},${pr.pd},$)`);
+      const idt = add(`ITEM_DEFINED_TRANSFORMATION('','',${uk},${lagen[k]})`);
+      const rr = add(`(REPRESENTATION_RELATIONSHIP('','',${rep},${bgRep})REPRESENTATION_RELATIONSHIP_WITH_TRANSFORMATION(${idt})SHAPE_REPRESENTATION_RELATIONSHIP())`);
+      add(`CONTEXT_DEPENDENT_SHAPE_REPRESENTATION(${rr},${add(`PRODUCT_DEFINITION_SHAPE('','',${nauo})`)})`);
+    });
+  }
+  const jetzt = new Date(), zeit = `${jetzt.getFullYear()}-${String(jetzt.getMonth() + 1).padStart(2, '0')}-${String(jetzt.getDate()).padStart(2, '0')}T${String(jetzt.getHours()).padStart(2, '0')}:${String(jetzt.getMinutes()).padStart(2, '0')}:00`;
+  return ['ISO-10303-21;', 'HEADER;', `FILE_DESCRIPTION(('${stepText(name)}'),'2;1');`,
+    `FILE_NAME('${stepText(name)}.stp','${zeit}',(''),(''),'Turbolader-Generator (HTML)','Turbolader-Generator','');`,
+    "FILE_SCHEMA(('AUTOMOTIVE_DESIGN { 1 0 10303 214 1 1 1 1 }'));", 'ENDSEC;', 'DATA;',
+    ...L.map((x, k) => `#${k + 1}=${x};`), 'ENDSEC;', 'END-ISO-10303-21;', ''].join('\n');
+}
+
+function stlDatei(m) {
+  const n = m.i.length / 3, buf = new ArrayBuffer(84 + 50 * n), dv = new DataView(buf), P = m.p;
+  const kopf = 'Turbolader-Generator STL (mm)';
+  for (let k = 0; k < kopf.length; k++) dv.setUint8(k, kopf.charCodeAt(k));
+  dv.setUint32(80, n, true);
+  for (let t = 0; t < n; t++) {
+    const o = 84 + 50 * t, a = m.i[3 * t] * 3, b = m.i[3 * t + 1] * 3, c = m.i[3 * t + 2] * 3;
+    const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2];
+    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1;
+    dv.setFloat32(o, nx / l, true); dv.setFloat32(o + 4, ny / l, true); dv.setFloat32(o + 8, nz / l, true);
+    [a, b, c].forEach((v, j) => { for (let d = 0; d < 3; d++) dv.setFloat32(o + 12 + 12 * j + 4 * d, P[v + d], true); });
+  }
+  return new Uint8Array(buf);
+}
+
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+async function packe(daten) {            // deflate-raw, wenn der Browser es kann
+  if (typeof CompressionStream === 'undefined' || daten.length < 512) return null;
+  const s = new Blob([daten]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+  return new Uint8Array(await new Response(s).arrayBuffer());
+}
+async function zipDatei(dateien) {       // [{name, daten: Uint8Array|string}] -> Uint8Array
+  const enc = new TextEncoder(), teile = [], zentral = [];
+  let off = 0;
+  const jetzt = new Date(), dt = ((jetzt.getHours() << 11) | (jetzt.getMinutes() << 5)) & 0xffff,
+    dd = (((jetzt.getFullYear() - 1980) << 9) | ((jetzt.getMonth() + 1) << 5) | jetzt.getDate()) & 0xffff;
+  const setze = (dv, felder) => felder.forEach(([o, v, n]) => n === 4 ? dv.setUint32(o, v, true) : dv.setUint16(o, v, true));
+  for (const d of dateien) {
+    const daten = typeof d.daten === 'string' ? enc.encode(d.daten) : d.daten, nm = enc.encode(d.name);
+    let c = 0xffffffff; for (let k = 0; k < daten.length; k++) c = CRC[(c ^ daten[k]) & 0xff] ^ (c >>> 8); c = (c ^ 0xffffffff) >>> 0;
+    const gepackt = await packe(daten), roh = !gepackt || gepackt.length >= daten.length, inhalt = roh ? daten : gepackt, art = roh ? 0 : 8;
+    const kopf = new DataView(new ArrayBuffer(30));
+    setze(kopf, [[0, 0x04034b50, 4], [4, 20, 2], [6, 0x0800, 2], [8, art, 2], [10, dt, 2], [12, dd, 2], [14, c, 4], [18, inhalt.length, 4],
+      [22, daten.length, 4], [26, nm.length, 2], [28, 0, 2]]);
+    teile.push(new Uint8Array(kopf.buffer), nm, inhalt);
+    const z = new DataView(new ArrayBuffer(46));
+    setze(z, [[0, 0x02014b50, 4], [4, 20, 2], [6, 20, 2], [8, 0x0800, 2], [10, art, 2], [12, dt, 2], [14, dd, 2], [16, c, 4], [20, inhalt.length, 4],
+      [24, daten.length, 4], [28, nm.length, 2], [30, 0, 2], [32, 0, 2], [34, 0, 2], [36, 0, 2], [38, 0, 4], [42, off, 4]]);
+    zentral.push(new Uint8Array(z.buffer), nm);
+    off += 30 + nm.length + inhalt.length;
+  }
+  const groesse = zentral.reduce((s, x) => s + x.length, 0), ende = new DataView(new ArrayBuffer(22));
+  setze(ende, [[0, 0x06054b50, 4], [4, 0, 2], [6, 0, 2], [8, dateien.length, 2], [10, dateien.length, 2], [12, groesse, 4], [16, off, 4], [20, 0, 2]]);
+  const alle = [...teile, ...zentral, new Uint8Array(ende.buffer)], out = new Uint8Array(alle.reduce((s, x) => s + x.length, 0));
+  let o = 0; for (const x of alle) { out.set(x, o); o += x.length; }
+  return out;
+}
+// ==KERN-ENDE==
+// ==OBERFLAECHE-START==
+window.__turboBereit = true;
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// ---------------------------------------------------------------- Parameter (wie parameter.py)
+const LEER_BERECHNET = new Set(['massenstrom', 'drehzahl', 'd2', 'd1', 'b2', 'axiallaenge', 'schaufeldicke_spitze', 'schaufeldicke_nabe',
+  'fussverstaerkung', 'radscheibe', 'wellendurchmesser', 'nabenlaenge_vorn', 'spitzenspalt', 'rueckspalt', 'radialspalt', 'spirale_ar',
+  'wandstaerke', 'einlass_durchmesser', 'einlass_laenge', 'auslass_durchmesser', 'schrauben_groesse', 'oring_schnur', 'wellenlaenge_hinten']);
+const WAHL_DREH = [['gegen_uhrzeiger', 'gegen den Uhrzeiger'], ['uhrzeiger', 'im Uhrzeiger']];
+const WAHL_RAD = Object.keys(WERKSTOFFE_RAD).map(k => [k, k]), WAHL_GEH = Object.keys(WERKSTOFFE_GEH).map(k => [k, k]);
+// [Schlüssel, Gruppe, Bezeichnung, Einheit, Typ, Auswahl, Hilfe, berechneter Wert]
+const PARAMS = [
+  ['d2', 'Hauptgrößen', 'Laufrad D2 (außen)', 'mm', 'zahl', null, 'Baugröße; leer = aus Massenstrom', a => a.d2],
+  ['druckverhaeltnis', 'Hauptgrößen', 'Druckverhältnis p02/p01', '', 'zahl', null, 'total-total im Auslegungspunkt', a => a.pi_tt],
+  ['massenstrom', 'Hauptgrößen', 'Massenstrom', 'kg/s', 'zahl', null, 'leer = aus spezifischer Drehzahl', a => a.mdot],
+  ['drehzahl', 'Hauptgrößen', 'Drehzahl', '1/min', 'zahl', null, 'mit D2 zusammen: Druck wird berechnet', a => a.n],
+  ['schaufeln', 'Hauptgrößen', 'Hauptschaufeln', '', 'ganz', null, 'Anzahl', null],
+  ['zwischenschaufeln', 'Hauptgrößen', 'Zwischenschaufeln', '', 'ganz', null, '0 = keine', null],
+  ['rueckneigung', 'Hauptgrößen', 'Rückneigung Austritt', '°', 'zahl', null, 'gegen radial', null],
+  ['drehrichtung', 'Hauptgrößen', 'Drehrichtung', '', 'wahl', WAHL_DREH, 'vom Einlass gesehen', null],
+  ['werkstoff_rad', 'Hauptgrößen', 'Werkstoff Laufrad', '', 'wahl', WAHL_RAD, 'bestimmt die Festigkeit', null],
+  ['werkstoff_gehaeuse', 'Hauptgrößen', 'Werkstoff Gehäuse', '', 'wahl', WAHL_GEH, 'Gehäuse und Rückwand', null],
+  ['eintrittsdruck', 'Betriebspunkt', 'Eintrittsdruck (total)', 'Pa', 'zahl', null, '', null],
+  ['eintrittstemperatur', 'Betriebspunkt', 'Eintrittstemperatur (total)', 'K', 'zahl', null, '', null],
+  ['kappa', 'Betriebspunkt', 'Isentropenexponent', '', 'zahl', null, 'Luft 1,4', null],
+  ['gaskonstante', 'Betriebspunkt', 'Gaskonstante', 'J/(kg K)', 'zahl', null, 'Luft 287,05', null],
+  ['wirkungsgrad', 'Annahmen', 'Stufenwirkungsgrad', '', 'zahl', null, 'isentrop, total-total', null],
+  ['wirkungsgrad_laufrad', 'Annahmen', 'Laufradwirkungsgrad', '', 'zahl', null, 'isentrop', null],
+  ['durchflusszahl_austritt', 'Annahmen', 'Durchflusszahl c_m2/u2', '', 'zahl', null, 'am Laufradaustritt', null],
+  ['spezifische_drehzahl', 'Annahmen', 'Spezifische Drehzahl n_s', '', 'zahl', null, 'Optimum 0,6–0,9', null],
+  ['versperrung_austritt', 'Annahmen', 'Versperrung Austritt', '', 'zahl', null, 'Schaufeln und Grenzschicht', null],
+  ['inzidenz', 'Annahmen', 'Inzidenz Vorderkante', '°', 'zahl', null, 'Strömungs- minus Schaufelwinkel', null],
+  ['auslassgeschwindigkeit', 'Annahmen', 'Geschwindigkeit Druckstutzen', 'm/s', 'zahl', null, 'Zielwert', null],
+  ['nabenverhaeltnis', 'Laufrad', 'Nabenverhältnis r_h1/r_s1', '', 'zahl', null, 'Mindestwert', null],
+  ['induktor_max', 'Laufrad', 'Größtes D1/D2', '', 'zahl', null, 'Trim-Grenze', null],
+  ['d1', 'Laufrad', 'Induktor D1', 'mm', 'zahl', null, 'leer = minimale Relativgeschwindigkeit', a => 2 * a.r_s1],
+  ['b2', 'Laufrad', 'Austrittsbreite b2', 'mm', 'zahl', null, 'leer = aus Kontinuität', a => a.b2],
+  ['axiallaenge', 'Laufrad', 'Axiale Länge', 'mm', 'zahl', null, 'Vorderkante bis Austritt', a => a.l_ax],
+  ['schaufeldicke_spitze', 'Laufrad', 'Schaufeldicke Spitze', 'mm', 'zahl', null, '', a => a.t_spitze],
+  ['schaufeldicke_nabe', 'Laufrad', 'Schaufeldicke Nabe', 'mm', 'zahl', null, '', a => a.t_nabe],
+  ['fussverstaerkung', 'Laufrad', 'Fußverstärkung', 'mm', 'zahl', null, 'wirkt wie Ausrundung', a => a.fuss],
+  ['zwischenschaufel_start', 'Laufrad', 'Beginn Zwischenschaufel', '', 'zahl', null, 'Anteil der Meridianlänge', null],
+  ['austrittsneigung', 'Laufrad', 'Neigung Hinterkante', '°', 'zahl', null, 'Rake gegen axial', null],
+  ['radscheibe', 'Laufrad', 'Dicke Radscheibe', 'mm', 'zahl', null, 'am Außendurchmesser', a => a.t_scheibe],
+  ['wellendurchmesser', 'Laufrad', 'Wellendurchmesser', 'mm', 'zahl', null, 'metrisches Gewinde', a => a.d_welle],
+  ['nabenlaenge_vorn', 'Laufrad', 'Nabenzapfen vorn', 'mm', 'zahl', null, 'vor der Vorderkante', a => a.l_nase],
+  ['regelflaeche', 'Laufrad', 'Schaufeln als Regelfläche', '', 'ja', null, 'flankenfräsbar, ohne Fußverstärkung', null],
+  ['spitzenspalt', 'Spalte', 'Spitzenspalt', 'mm', 'zahl', null, 'Schaufel zu Gehäuse', a => a.spitzenspalt],
+  ['rueckspalt', 'Spalte', 'Rückspalt', 'mm', 'zahl', null, 'Radrücken zu Rückwand', a => a.rueckspalt],
+  ['radialspalt', 'Spalte', 'Radialspalt', 'mm', 'zahl', null, 'Radscheibe zu Tasche', a => a.radialspalt],
+  ['diffusor_verhaeltnis', 'Gehäuse', 'Diffusor r3/r2', '', 'zahl', null, 'schaufelloser Diffusor', null],
+  ['spirale_faktor', 'Gehäuse', 'Spiralquerschnitt-Faktor', '', 'zahl', null, '1 = Drallerhaltung', null],
+  ['spirale_ar', 'Gehäuse', 'Spirale A/R am Ende', 'mm', 'zahl', null, '', a => a.spirale.ar_360],
+  ['wandstaerke', 'Gehäuse', 'Wandstärke', 'mm', 'zahl', null, '', a => a.wand],
+  ['einlass_durchmesser', 'Gehäuse', 'Saugstutzen innen', 'mm', 'zahl', null, '', a => 2 * a.r_ein],
+  ['einlass_laenge', 'Gehäuse', 'Länge Saugstutzen', 'mm', 'zahl', null, 'ab Vorderkante', a => a.l_ein],
+  ['auslass_durchmesser', 'Gehäuse', 'Druckstutzen innen', 'mm', 'zahl', null, 'aus Zielgeschwindigkeit', a => 2 * a.r_aus],
+  ['auslass_kegelwinkel', 'Gehäuse', 'Halbwinkel Austrittskegel', '°', 'zahl', null, 'mittlerer Wert', null],
+  ['schrauben_anzahl', 'Rückwand und Welle', 'Schrauben Rückwand', '', 'ganz', null, 'Anzahl', null],
+  ['schrauben_groesse', 'Rückwand und Welle', 'Schraubengröße M', 'mm', 'ganz', null, 'nach Baugröße', a => a.m_schraube],
+  ['oring_schnur', 'Rückwand und Welle', 'O-Ring-Schnur', 'mm', 'zahl', null, 'am Zentrierbund', a => a.oring],
+  ['wellenlaenge_hinten', 'Rückwand und Welle', 'Wellenüberstand hinten', 'mm', 'zahl', null, 'hinter der Rückwand', a => a.welle_hinten],
+  ['qualitaet', 'Darstellung', 'Netzfeinheit', '', 'wahl', [['schnell', 'schnell'], ['normal', 'normal'], ['fein', 'fein (langsamer)']], 'für Ansicht und Export', null]];
+const STD_UI = { ...STANDARD, qualitaet: 'normal' };
+
+const feldHtml = d => {
+  const [k, , lab, ein, typ, aus, hilfe] = d;
+  const h = hilfe ? `<small>${esc(hilfe)}</small>` : '';
+  if (typ === 'wahl') return `<label class="f"><span>${esc(lab)}</span><select id="p_${k}">${aus.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join('')}</select>${h}</label>`;
+  if (typ === 'ja') return `<label class="f c"><input type="checkbox" id="p_${k}"><span>${esc(lab)}</span>${h}</label>`;
+  return `<label class="f"><span>${esc(lab)}${ein ? ` <i>${esc(ein)}</i>` : ''}</span><input id="p_${k}" inputmode="decimal" autocomplete="off" spellcheck="false">${h}</label>`;
+};
+$('#felder_haupt').innerHTML = PARAMS.filter(d => d[1] === 'Hauptgrößen').map(feldHtml).join('');
+$('#felder_mehr').innerHTML = [...new Set(PARAMS.map(d => d[1]).filter(g => g !== 'Hauptgrößen'))]
+  .map(g => `<h3>${esc(g)}</h3><div class="felder">${PARAMS.filter(d => d[1] === g).map(feldHtml).join('')}</div>`).join('');
+
+const zahlText = (v, k) => {
+  if (v == null || v === '') return '';
+  const nk = Math.abs(v) >= 1000 ? 0 : Math.abs(v) >= 100 ? 1 : Math.abs(v) >= 10 ? 2 : 3;
+  return Number(v.toFixed(nk)).toString().replace('.', ',');
+};
+function setzeFelder(p) {
+  for (const d of PARAMS) {
+    const el = $('#p_' + d[0]), v = p[d[0]];
+    if (d[4] === 'wahl') el.value = v; else if (d[4] === 'ja') el.checked = !!v;
+    else el.value = v == null ? '' : String(v).replace('.', ',');
+    el.classList.remove('fehl');
+  }
+}
+function leseFelder() {
+  const p = { ...STD_UI }; let ok = true;
+  for (const d of PARAMS) {
+    const [k, , , , typ] = d, el = $('#p_' + k);
+    if (typ === 'wahl') { p[k] = el.value; continue; }
+    if (typ === 'ja') { p[k] = el.checked; continue; }
+    const s = el.value.trim().replace(/\s/g, '').replace(',', '.');
+    el.classList.remove('fehl');
+    if (s === '') { p[k] = LEER_BERECHNET.has(k) ? null : STANDARD[k]; continue; }
+    let v = Number(s);
+    if (!isFinite(v) || (v < 0 && k !== 'austrittsneigung' && k !== 'inzidenz')) { el.classList.add('fehl'); ok = false; continue; }
+    if (typ === 'ganz') v = Math.round(v);
+    p[k] = v;
+  }
+  if (p.schaufeln < 3) { $('#p_schaufeln').classList.add('fehl'); ok = false; }
+  return ok ? p : null;
+}
+function zeigeBerechnet(a) {
+  for (const d of PARAMS) if (d[7]) { const el = $('#p_' + d[0]); try { el.placeholder = zahlText(d[7](a)); } catch { el.placeholder = ''; } }
+}
+
+// ---------------------------------------------------------------- Farben
+const OBERFL = { blank: ['Metall blank', 1, 0.22], gestrahlt: ['Metall gestrahlt', 1, 0.5], eloxiert: ['Eloxiert', 0.55, 0.32],
+  lack: ['Lack glänzend', 0, 0.3], matt: ['Lack matt', 0, 0.8] };
+const SCHEMATA = {
+  'Werkstatt': { rad: ['#ccd1db', 'blank'], geh: ['#8c99ab', 'gestrahlt'], rw: ['#667385', 'eloxiert'], welle: ['#4d4d54', 'gestrahlt'], mutter: ['#bf9e40', 'blank'], hg: '#dcd8d1' },
+  'Rennsport': { rad: ['#d6d9de', 'blank'], geh: ['#c8371e', 'lack'], rw: ['#1c1c1e', 'eloxiert'], welle: ['#5a5a60', 'gestrahlt'], mutter: ['#d9a520', 'eloxiert'], hg: '#e9e6e1' },
+  'Schwarz und Gold': { rad: ['#c9a227', 'eloxiert'], geh: ['#202022', 'matt'], rw: ['#2e2e31', 'eloxiert'], welle: ['#6a6a70', 'blank'], mutter: ['#c9a227', 'eloxiert'], hg: '#cfcac2' },
+  'Blau eloxiert': { rad: ['#d3d8df', 'blank'], geh: ['#1f4fa3', 'eloxiert'], rw: ['#173a78', 'eloxiert'], welle: ['#55565c', 'gestrahlt'], mutter: ['#dfe2e6', 'blank'], hg: '#e4e2dd' } };
+let farben = JSON.parse(JSON.stringify(SCHEMATA['Werkstatt']));
+const sichtbar = { rad: true, geh: true, rw: true, welle: true, mutter: true };
+try { const f = JSON.parse(localStorage.getItem('turbolader.farben') || 'null'); if (f && f.rad && f.hg) farben = f; } catch {}
+const speichereLokal = () => { try { localStorage.setItem('turbolader.farben', JSON.stringify(farben)); } catch {} };
+
+$('#schemata').innerHTML = Object.entries(SCHEMATA).map(([n, s]) =>
+  `<button data-schema="${esc(n)}"><i>${['geh', 'rad', 'rw', 'mutter'].map(k => `<b style="background:${s[k][0]}"></b>`).join('')}</i>${esc(n)}</button>`).join('');
+$('#farbliste').innerHTML = TEILE.map(t => `<div class="farbe">
+  <input type="color" id="f_${t.id}" aria-label="Farbe ${esc(t.name)}">
+  <span class="n">${esc(t.name)}</span>
+  <label class="zeigen"><input type="checkbox" id="v_${t.id}" checked> zeigen</label>
+  <div class="opt"><input id="h_${t.id}" aria-label="Farbwert ${esc(t.name)} als Hex" spellcheck="false" autocomplete="off">
+  <select id="o_${t.id}" aria-label="Oberfläche ${esc(t.name)}">${Object.entries(OBERFL).map(([k, o]) => `<option value="${k}">${o[0]}</option>`).join('')}</select></div>
+</div>`).join('');
+$('#e_teil').innerHTML = TEILE.map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('');
+
+// ---------------------------------------------------------------- 3D-Szene
+const canvas = $('#c'), buehne = $('#ansicht');
+let renderer = null;
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true }); } catch { renderer = null; }
+const scene = new THREE.Scene(), kamera = new THREE.PerspectiveCamera(30, 1, 1, 20000);
+const modell = new THREE.Group(); modell.rotation.x = -Math.PI / 2; scene.add(modell);
+let steuerung = null;
+if (renderer) {
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+  renderer.toneMapping = THREE.NeutralToneMapping;
+  const pm = new THREE.PMREMGenerator(renderer);
+  scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environmentIntensity = 0.9;
+  const licht = new THREE.DirectionalLight(0xffffff, 1.6); licht.position.set(2, 3, 2.5); scene.add(licht);
+  const licht2 = new THREE.DirectionalLight(0xffffff, 0.5); licht2.position.set(-2, -1, -2); scene.add(licht2);
+  steuerung = new OrbitControls(kamera, canvas);
+  steuerung.enableDamping = true; steuerung.dampingFactor = 0.12; steuerung.autoRotateSpeed = 1.6;
+  steuerung.addEventListener('change', () => anstoss());
+}
+const material = {}, schnittMat = {};
+for (const t of TEILE) {
+  material[t.id] = new THREE.MeshStandardMaterial({ color: 0xffffff });
+  schnittMat[t.id] = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0, roughness: 0.95 });
+}
+const gruppen = {};                     // id -> THREE.Group (Voll- und Schnittnetz)
+let explo = 0, exploZiel = 0, schnittAn = false, rahmen = null;
+
+function anstoss() { if (renderer && !rahmen) rahmen = requestAnimationFrame(zeichne); }
+function zeichne() {
+  rahmen = null;
+  let weiter = false;
+  if (Math.abs(exploZiel - explo) > 1e-3) { explo += (exploZiel - explo) * 0.16; weiter = true; } else explo = exploZiel;
+  setzeExplosion();
+  if (steuerung) weiter = steuerung.update() || weiter || steuerung.autoRotate;
+  renderer.render(scene, kamera);
+  if (weiter) anstoss();
+}
+function groesse() {
+  if (!renderer) return;
+  const w = buehne.clientWidth, h = buehne.clientHeight;
+  renderer.setSize(w, h, false); kamera.aspect = w / h; kamera.updateProjectionMatrix(); anstoss();
+}
+const beobachter = new ResizeObserver(groesse); beobachter.observe(buehne);
+
+function wendeFarbenAn() {
+  for (const t of TEILE) {
+    const [hex, o] = farben[t.id], m = material[t.id], ob = OBERFL[o] || OBERFL.blank;
+    m.color.set(hex); m.metalness = ob[1]; m.roughness = ob[2];
+    schnittMat[t.id].color.set(hex).multiplyScalar(0.72);
+    $('#f_' + t.id).value = hex; $('#h_' + t.id).value = hex; $('#o_' + t.id).value = o;
+    $('#h_' + t.id).classList.remove('fehl');
+    if (gruppen[t.id]) gruppen[t.id].visible = sichtbar[t.id];
+  }
+  scene.background = new THREE.Color(farben.hg); buehne.style.background = farben.hg; $('#f_hg').value = farben.hg;
+  anstoss();
+}
+const hexOk = s => /^#?[0-9a-f]{6}$/i.test(s.trim());
+const hexNorm = s => '#' + s.trim().replace('#', '').toLowerCase();
+for (const t of TEILE) {
+  $('#f_' + t.id).addEventListener('input', e => { farben[t.id][0] = e.target.value; wendeFarbenAn(); speichereLokal(); });
+  $('#h_' + t.id).addEventListener('change', e => {
+    if (!hexOk(e.target.value)) { e.target.classList.add('fehl'); return; }
+    farben[t.id][0] = hexNorm(e.target.value); wendeFarbenAn(); speichereLokal();
+  });
+  $('#o_' + t.id).addEventListener('change', e => { farben[t.id][1] = e.target.value; wendeFarbenAn(); speichereLokal(); });
+  $('#v_' + t.id).addEventListener('change', e => { sichtbar[t.id] = e.target.checked; wendeFarbenAn(); });
+}
+$('#f_hg').addEventListener('input', e => { farben.hg = e.target.value; wendeFarbenAn(); speichereLokal(); });
+$('#schemata').addEventListener('click', e => {
+  const b = e.target.closest('button[data-schema]'); if (!b) return;
+  farben = JSON.parse(JSON.stringify(SCHEMATA[b.dataset.schema])); wendeFarbenAn(); speichereLokal();
+});
+
+// ---------------------------------------------------------------- Aufbau
+let A = null, roh = null, netzStand = 0, laeuft = false, nochmal = false, pruefung = null, massen = null;
+const status = (text, anteil) => {
+  $('#status').hidden = text == null;
+  if (text != null) $('#statustext').textContent = text;
+  if (anteil != null) $('#fortschritt').style.width = Math.round(anteil * 100) + '%';
+};
+const pause = () => new Promise(r => setTimeout(r, 0));
+
+function netzGeo(m, mitGruppen) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(m.p, 3)); g.setIndex(m.i);
+  if (mitGruppen) for (const q of mitGruppen) g.addGroup(q.start, q.count, q.materialIndex);
+  return toCreasedNormals(g, 32 * GRAD);
+}
+function zeigeTeile(teile) {
+  for (const t of TEILE) {
+    if (gruppen[t.id]) { gruppen[t.id].traverse(o => o.geometry && o.geometry.dispose()); modell.remove(gruppen[t.id]); }
+    const g = new THREE.Group(), voll = new THREE.Mesh(netzGeo(teile[t.id]), material[t.id]);
+    voll.name = 'voll'; g.add(voll); g.userData.richtung = { rad: 0.38, geh: 1.3, rw: -0.32, welle: -0.62, mutter: 0.8 }[t.id];
+    modell.add(g); gruppen[t.id] = g;
+  }
+  schnittStand = -1;
+  if (schnittAn) baueSchnitt();
+  wendeFarbenAn();
+}
+let rahmenInfo = null, exploAngewandt = 0;
+function setzeExplosion() {
+  if (!A) return;
+  for (const t of TEILE) if (gruppen[t.id]) gruppen[t.id].position.z = explo * gruppen[t.id].userData.richtung * A.d2;
+  if (steuerung && rahmenInfo && explo !== exploAngewandt) {   // Blickpunkt und Abstand mitführen, Zoom und Verschiebung des Nutzers bleiben
+    const alt = rahmenBei(exploAngewandt), neu = rahmenBei(explo);
+    const ver = steuerung.target.clone().sub(alt.c), v = kamera.position.clone().sub(steuerung.target), z = v.length() / alt.d;
+    steuerung.target.copy(neu.c).add(ver);
+    kamera.position.copy(steuerung.target).add(v.setLength(z * neu.d));
+    exploAngewandt = explo;
+  }
+}
+function rahmenBei(e) { return { c: rahmenInfo.c0.clone().lerp(rahmenInfo.c1, e), d: rahmenInfo.d0 + (rahmenInfo.d1 - rahmenInfo.d0) * e }; }
+function huelle(e) {                    // umhüllende Kugel aller sichtbaren Teile in Weltkoordinaten bei Explosion e
+  const box = new THREE.Box3(), p = new THREE.Vector3();
+  for (const t of TEILE) {
+    const g = gruppen[t.id]; if (!g || !g.visible) continue;
+    const bb = g.getObjectByName('voll').geometry.boundingBox || (g.getObjectByName('voll').geometry.computeBoundingBox(), g.getObjectByName('voll').geometry.boundingBox);
+    const dz = e * g.userData.richtung * A.d2;
+    for (const x of [bb.min.x, bb.max.x]) for (const y of [bb.min.y, bb.max.y]) for (const z of [bb.min.z, bb.max.z]) box.expandByPoint(p.set(x, z + dz, -y));
+  }
+  if (box.isEmpty()) box.expandByPoint(p.set(0, 0, 0));
+  const s = box.getBoundingSphere(new THREE.Sphere());
+  const hv = kamera.fov * GRAD / 2, hh = Math.atan(Math.tan(hv) * kamera.aspect);
+  return { c: s.center, d: 0.92 * Math.max(s.radius, 1) / Math.sin(Math.min(hv, hh)) };
+}
+function folgeRahmen() {                // nach Neuaufbau: neue Größe einpassen, Blickrichtung und Zoom des Nutzers behalten
+  if (!A || !renderer) return;
+  if (!rahmenInfo) return rahmeEin();
+  const alt = rahmenBei(explo), a0 = huelle(0), a1 = huelle(1);
+  rahmenInfo = { c0: a0.c, c1: a1.c, d0: a0.d, d1: a1.d };
+  const neu = rahmenBei(explo), f = neu.d / alt.d;
+  const ver = steuerung.target.clone().sub(alt.c).multiplyScalar(f), v = kamera.position.clone().sub(steuerung.target).multiplyScalar(f);
+  steuerung.target.copy(neu.c).add(ver); kamera.position.copy(steuerung.target).add(v);
+  kamera.near = neu.d / 50; kamera.far = neu.d * 30; kamera.updateProjectionMatrix();
+  exploAngewandt = explo; steuerung.update(); anstoss();
+}
+function rahmeEin() {
+  if (!A || !renderer) return;
+  const a0 = huelle(0), a1 = huelle(1);
+  rahmenInfo = { c0: a0.c, c1: a1.c, d0: a0.d, d1: a1.d };
+  exploAngewandt = explo;
+  const r = rahmenBei(explo);
+  kamera.position.copy(r.c).add(new THREE.Vector3(0.55, 0.62, 0.78).normalize().multiplyScalar(r.d));
+  kamera.near = r.d / 50; kamera.far = r.d * 30; kamera.updateProjectionMatrix();
+  steuerung.target.copy(r.c); steuerung.update(); anstoss();
+}
+
+// Halbschnitt: Kasten y < -0,05 mm abziehen, Schnittflächen eigene Farbe
+const schnittEval = new Evaluator(); schnittEval.attributes = ['position']; schnittEval.useGroups = true;
+const MARKE_T = new THREE.MeshBasicMaterial(), MARKE_S = new THREE.MeshBasicMaterial();
+let schnittStand = -1;
+function kasten() {
+  const B = 3000, y0 = -0.05, v = [[-B, -B, -B], [B, -B, -B], [B, y0, -B], [-B, y0, -B], [-B, -B, B], [B, -B, B], [B, y0, B], [-B, y0, B]];
+  const f = [[0, 2, 1], [0, 3, 2], [4, 5, 6], [4, 6, 7], [0, 1, 5], [0, 5, 4], [1, 2, 6], [1, 6, 5], [2, 3, 7], [2, 7, 6], [3, 0, 4], [3, 4, 7]];
+  return { p: v.flat(), i: f.flat() };
+}
+async function baueSchnitt() {
+  if (!roh || schnittStand === netzStand) return;
+  const stand = netzStand;
+  status('Halbschnitt wird berechnet …', 0);
+  for (let k = 0; k < TEILE.length; k++) {
+    await pause();
+    if (stand !== netzStand) return;
+    const t = TEILE[k], a = new Brush(zuGeo(roh[t.id]), MARKE_T), b = new Brush(zuGeo(kasten()), MARKE_S);
+    a.updateMatrixWorld(); b.updateMatrixWorld();
+    const r = schnittEval.evaluate(a, b, SUBTRACTION), m = ausGeo(r.geometry);
+    const mats = (Array.isArray(r.material) ? r.material : [r.material]).map(x => x === MARKE_S ? schnittMat[t.id] : material[t.id]);
+    const mesh = new THREE.Mesh(netzGeo(m, r.geometry.groups), mats);
+    mesh.name = 'schnitt';
+    const alt = gruppen[t.id].getObjectByName('schnitt'); if (alt) { alt.geometry.dispose(); gruppen[t.id].remove(alt); }
+    gruppen[t.id].add(mesh);
+    status('Halbschnitt wird berechnet …', (k + 1) / TEILE.length);
+  }
+  schnittStand = stand; zeigeSchnitt(); status(null);
+}
+function zeigeSchnitt() {
+  for (const t of TEILE) {
+    const g = gruppen[t.id]; if (!g) continue;
+    const s = g.getObjectByName('schnitt'), v = g.getObjectByName('voll');
+    v.visible = !(schnittAn && s && schnittStand === netzStand); if (s) s.visible = !v.visible;
+  }
+  anstoss();
+}
+
+async function baue() {
+  if (laeuft) { nochmal = true; return; }
+  const p = leseFelder();
+  if (!p) { status('Bitte die rot markierten Felder prüfen.', 0); return; }
+  laeuft = true; nochmal = false;
+  try {
+    status('Auslegung …', 0.02); await pause();
+    let a;
+    try { a = auslegung(p); } catch (e) { zeigeFehler(e.message); laeuft = false; status(null); return; }
+    zeigeBerechnet(a);
+    const Q = qualitaet(p.qualitaet);
+    const t0 = performance.now();
+    const teile = await erzeugeTeile(a, Q, (text, f) => status(text + ' …', 0.05 + 0.9 * f), pause);
+    if (nochmal) return;
+    A = a; roh = teile; netzStand++; massen = null; pruefung = null;
+    const dichte = { rad: a.dichte_rad, geh: a.dichte_geh, rw: a.dichte_geh, welle: DICHTE_STAHL, mutter: DICHTE_STAHL };
+    massen = Object.fromEntries(TEILE.map(t => [t.id, kennwerte(teile[t.id], dichte[t.id])]));
+    A.dauer = (performance.now() - t0) / 1000;
+    zeigeTeile(teile);
+    folgeRahmen();
+    zeigeBericht(); status(null);
+    speichereParam(p);
+    await pruefeSpalte(netzStand);
+  } finally {
+    laeuft = false;
+    if (nochmal) { nochmal = false; baue(); }
+  }
+}
+async function pruefeSpalte(stand) {
+  const paare = [['rad', 'geh', 'Verdichterrad / Gehäuse'], ['rad', 'rw', 'Verdichterrad / Rückwand'], ['welle', 'rw', 'Welle / Rückwand'], ['mutter', 'geh', 'Mutter / Gehäuse']];
+  const erg = [];
+  for (const [x, y, n] of paare) {
+    await pause(); if (stand !== netzStand) return;
+    erg.push([n, abstand(roh[x], roh[y])]);
+  }
+  pruefung = erg;
+  for (const [n, d] of erg) if (d != null && d < 0.05) A.warnungen.push(`Kollision oder Berührung ${n}: kleinster Abstand ${fz(d, 3)} mm.`);
+  zeigeBericht();
+}
+let zeitgeber = 0;
+const spaeter = () => { clearTimeout(zeitgeber); zeitgeber = setTimeout(baue, 450); };
+for (const d of PARAMS) $('#p_' + d[0]).addEventListener('change', spaeter);
+$('#b_std').addEventListener('click', () => { setzeFelder(STD_UI); baue(); });
+function speichereParam(p) { try { localStorage.setItem('turbolader.parameter', JSON.stringify(p)); } catch {} }
+function zeigeFehler(text) {
+  const w = $('#warnungen'); w.hidden = false;
+  w.innerHTML = `<b>Auslegung nicht möglich:</b> ${esc(text)}`;
+}
+
+// ---------------------------------------------------------------- Bericht
+function berichtDaten() {
+  const a = A, p = a.p, m = massen || {}, g = x => m[x] ? m[x].masse * 1000 : NaN;
+  const rich = p.drehrichtung === 'gegen_uhrzeiger' ? 'gegen den Uhrzeigersinn' : 'im Uhrzeigersinn';
+  const gew = p.drehrichtung === 'gegen_uhrzeiger' ? 'Rechtsgewinde' : 'Linksgewinde';
+  const lSchr = (() => { const lo = a.h_flansch + 1.2 * a.m_schraube, hi = a.h_flansch + a.gewindetiefe - 0.5;
+    for (const l of [6, 8, 10, 12, 14, 16, 20, 25, 30, 35, 40, 45, 50, 55, 60, 70, 80]) if (l >= lo - 1e-9 && l <= hi + 1e-9) return l; return Math.round(lo); })();
+  const tabellen = [
+    ['Betriebspunkt', [
+      ['Totaldruckverhältnis π_tt', fz(a.pi_tt)], [`Überdruck am Austritt (gegen ${fz(p.eintrittsdruck / 1e5, 3)} bar)`, fz((a.p02 - p.eintrittsdruck) / 1e5) + ' bar'],
+      ['Massenstrom', `${fz(a.mdot, 3)} kg/s (${fz(a.mdot / a.rho01 * 60, 1)} m³/min angesaugt)`], ['Drehzahl', fz(a.n, 0) + ' 1/min'],
+      ['Umfangsgeschwindigkeit u2', fz(a.u2, 0) + ' m/s'], ['Spezifische Drehzahl n_s', fz(a.ns)], ['Antriebsleistung (Welle)', fz(a.leistung / 1000, 1) + ' kW'],
+      ['Drehmoment', fz(a.moment) + ' Nm'], ['Austrittstemperatur (total)', fz(a.T02 - 273.15, 0) + ' °C'], ['Angenommener Wirkungsgrad η_tt', fz(p.wirkungsgrad)]]],
+    ['Verdichterrad', [
+      ['Außendurchmesser D2', fz(a.d2) + ' mm'], ['Induktor D1 / Nabe D1h', `${fz(2 * a.r_s1)} / ${fz(2 * a.r_h1)} mm`], ['Trim (D1/D2)²', fz(a.trim, 0)],
+      ['Austrittsbreite b2', fz(a.b2) + ' mm'], ['Axiale Länge', fz(a.l_ax) + ' mm'], ['Schaufeln', `${p.schaufeln} + ${p.zwischenschaufeln} Zwischenschaufeln`],
+      ['Schaufelwinkel Eintritt Spitze / Nabe', `${fz(a.beta1s, 1)}° / ${fz(a.beta1h, 1)}°`], ['Rückneigung Austritt', fz(a.beta2, 1) + '°'],
+      ['Umschlingung Deck / Nabe', `${fz(a.umschlingung_deck, 1)}° / ${fz(a.umschlingung_nabe, 1)}°`],
+      ['Schaufeldicke Spitze / Nabe / Fuß', `${fz(a.t_spitze)} / ${fz(a.t_nabe)} / ${fz(a.fuss)} mm`], ['Radscheibe / Bohrung', `${fz(a.t_scheibe)} mm / Ø${a.d_welle}`],
+      ['Minderleistung (Wiesner) / Arbeitszahl', `${fz(a.minderleistung, 3)} / ${fz(a.arbeitszahl, 3)}`], ['Relative Machzahl Eintritt Spitze', fz(a.Mw1s)],
+      ['Absolute Machzahl Austritt', fz(a.M2)], ['Werkstoff', a.werkstoff_rad_name],
+      ['Masse / Trägheitsmoment', m.rad ? `${fz(g('rad'), 1)} g / ${fz(m.rad.traegheit, 2)} kg·mm²` : '–'],
+      ['Festigkeit (Richtwert)', `σ ≈ ${fz(a.sigma_ref / 1e6, 0)} MPa, Rp0,2 = ${fz(a.rp02_rad / 1e6, 0)} MPa, Sicherheit ${fz(a.sicherheit)}`],
+      ['Grenzdrehzahl Werkstoff', `${fz(a.u2_grenz * 60 / (Math.PI * a.d2 / 1000), 0)} 1/min (u2 ≈ ${fz(a.u2_grenz, 0)} m/s)`]]],
+    ['Gehäuse', [
+      ['Spitzenspalt / Rückspalt / Radialspalt', `${fz(a.spitzenspalt)} / ${fz(a.rueckspalt)} / ${fz(a.radialspalt)} mm`],
+      ['Diffusor r3/r2, Breite', `${fz(a.r3 / a.r2)}, ${fz(a.z_diff)} mm`], ['Spirale A/R am Ende', `${fz(a.spirale.ar_360, 1)} mm (${fz(a.spirale.ar_360 / 25.4)} in)`],
+      ['Spirale Endquerschnitt', 'Ø' + fz(2 * a.R_end, 1) + ' mm'], ['Saugstutzen innen / Länge', `Ø${fz(2 * a.r_ein, 1)} / ${fz(a.z_einlass - a.l_ax, 1)} mm`],
+      ['Druckstutzen innen', `Ø${fz(2 * a.r_aus, 1)} mm (≈ ${fz(a.c_aus, 0)} m/s)`], ['Wandstärke', fz(a.wand, 1) + ' mm'], ['Werkstoff', a.werkstoff_geh_name],
+      ['Masse', m.geh ? fz(g('geh'), 0) + ' g' : '–'], ['Drehrichtung', rich + ', vom Einlass gesehen']]]];
+  const pruef = pruefung ? pruefung.map(([n, d]) => [n, d == null ? '–' : fz(d, 3) + ' mm']) : [['Spaltprüfung', 'läuft …']];
+  const di = 2 * (a.r_zentrier - a.nut_tiefe);
+  const stueck = [
+    ['1', 'Verdichterrad', '1', '01_Verdichterrad.stp', p.werkstoff_rad, fz(g('rad'), 1) + ' g'],
+    ['2', 'Verdichtergehäuse', '1', '02_Verdichtergehaeuse.stp', p.werkstoff_gehaeuse, fz(g('geh'), 0) + ' g'],
+    ['3', 'Rückwand', '1', '03_Rueckwand.stp', p.werkstoff_gehaeuse, fz(g('rw'), 0) + ' g'],
+    ['4', 'Welle (Wellenstumpf)', '1', '04_Welle.stp', '42CrMo4', fz(g('welle'), 0) + ' g'],
+    ['5', `Wellenmutter M${a.d_welle} (${gew})`, '1', '05_Wellenmutter.stp, ISO 4032', 'Stahl 8', fz(g('mutter'), 1) + ' g'],
+    ['6', `Zylinderschraube M${a.m_schraube}×${lSchr}`, String(p.schrauben_anzahl), 'ISO 4762', '8.8', '–'],
+    ['7', `O-Ring ${fz(di, 1)}×${fz(a.oring, 1)}`, '1', 'ISO 3601', 'FKM', '–']];
+  const fertigung = [
+    `Zentrierung Rückwand im Gehäuse: Ø${fz(2 * a.r_zentrier)} H7/g6, O-Ring-Nut ${fz(a.nut_breite)} × ${fz(a.nut_tiefe)}.`,
+    `Gewinde im Gehäuse: M${a.m_schraube}, Kernloch Ø${fz(a.kernloch, 1)}, nutzbare Tiefe ${fz(a.gewindetiefe, 1)}, Teilkreis Ø${fz(2 * a.r_schraubenkreis)}. Im Modell nur Kernlöcher.`,
+    `Radbohrung Ø${a.d_welle} H6/g5, Mutter mit ${gew}: zieht sich beim Hochlaufen fest.`,
+    'Verdichterrad mit Welle auswuchten nach ISO 21940-11, Gütestufe G 1 oder besser.',
+    'Schaufelfuß: zusätzlich Ausrundung r ≥ 0,5 mm vorsehen.',
+    `Deckkontur auf Spitzenspalt ${fz(a.spitzenspalt)} mm fertigen (Rundlauf ≤ 0,02 mm).`,
+    'Berstschutz: Erstinbetriebnahme nur hinter einer Schutzwand, Drehzahl langsam steigern.'];
+  return { tabellen, pruef, stueck, fertigung };
+}
+function zeigeBericht() {
+  if (!A) return;
+  const a = A, d = berichtDaten();
+  $('#k_dp').textContent = fz((a.p02 - a.p.eintrittsdruck) / 1e5);
+  $('#k_n').textContent = fz(a.n, 0);
+  $('#k_m').textContent = fz(a.mdot, 3);
+  $('#k_p').textContent = fz(a.leistung / 1000, 1);
+  $('#k_d2').textContent = fz(a.d2, 1);
+  const w = $('#warnungen');
+  w.hidden = !a.warnungen.length;
+  w.innerHTML = a.warnungen.length ? `<b>Warnungen</b><ul>${a.warnungen.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '';
+  const tab = (titel, zeilen) => `<div><h3>${esc(titel)}</h3><table><tbody>${zeilen.map(([k, v]) => `<tr><th scope="row">${esc(k)}</th><td class="z">${esc(v)}</td></tr>`).join('')}</tbody></table></div>`;
+  $('#bericht').innerHTML = d.tabellen.map(([t, z]) => tab(t, z)).join('') +
+    tab('Spaltprüfung am Modell (kleinster Abstand)', d.pruef) +
+    `<div><h3>Stückliste</h3><div class="scroll"><table><thead><tr><th>Pos</th><th>Benennung</th><th>Menge</th><th>Datei / Norm</th><th>Werkstoff</th><th>Masse</th></tr></thead><tbody>${
+      d.stueck.map(r => `<tr>${r.map((x, i) => `<td${i === 5 || i === 2 ? ' class="z"' : ''}>${esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>` +
+    `<div><h3>Fertigungshinweise</h3><ul class="liste">${d.fertigung.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` +
+    (a.hinweise.length ? `<h3>Hinweise</h3><ul class="liste">${a.hinweise.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '') +
+    `<p class="hinweis">Modell erzeugt in ${fz(a.dauer || 0, 1)} s.</p></div>`;
+}
+function berichtMarkdown() {
+  const d = berichtDaten(), a = A, L = ['# Auslegungsbericht Turbolader-Verdichterstufe', '', 'Erzeugt mit dem Turbolader-Generator (HTML). Maße in mm.', ''];
+  if (a.warnungen.length) L.push('## Warnungen', '', ...a.warnungen.map(x => '- ' + x), '');
+  for (const [t, z] of [...d.tabellen, ['Spaltprüfung am Modell (kleinster Abstand)', d.pruef]]) L.push('## ' + t, '', '| Größe | Wert |', '|---|---|', ...z.map(([k, v]) => `| ${k} | ${v} |`), '');
+  L.push('## Stückliste', '', '| Pos | Benennung | Menge | Datei / Norm | Werkstoff | Masse |', '|---|---|---|---|---|---|', ...d.stueck.map(r => '| ' + r.join(' | ') + ' |'), '');
+  L.push('## Farben', '', ...TEILE.map(t => `- ${t.name}: ${farben[t.id][0]} (${OBERFL[farben[t.id][1]][0]})`), '');
+  L.push('## Fertigungshinweise', '', ...d.fertigung.map(x => '- ' + x), '');
+  if (a.hinweise.length) L.push('## Hinweise', '', ...a.hinweise.map(x => '- ' + x), '');
+  L.push('## Grenzen des Modells', '', 'Eindimensionale Auslegung mit Erfahrungswerten. Kennfeld, Pumpgrenze und Festigkeit vor dem Bau mit CFD und FEM nachweisen.', '');
+  return L.join('\n');
+}
+
+// ---------------------------------------------------------------- Ansicht-Werkzeuge
+const umschalten = (b, an) => b.setAttribute('aria-pressed', String(an));
+$('#b_schnitt').addEventListener('click', e => { schnittAn = !schnittAn; umschalten(e.currentTarget, schnittAn); if (schnittAn) baueSchnitt(); zeigeSchnitt(); });
+$('#b_explo').addEventListener('click', e => { exploZiel = exploZiel ? 0 : 1; umschalten(e.currentTarget, !!exploZiel); anstoss(); });
+$('#b_dreh').addEventListener('click', e => { if (!steuerung) return; steuerung.autoRotate = !steuerung.autoRotate; umschalten(e.currentTarget, steuerung.autoRotate); anstoss(); });
+$('#b_reset').addEventListener('click', rahmeEin);
+
+// ---------------------------------------------------------------- Export
+const zuRgb = hex => [1, 3, 5].map(k => parseInt(hex.slice(k, k + 2), 16) / 255);
+const PY_FARBE = { rad: 'farbe_rad', geh: 'farbe_gehaeuse', rw: 'farbe_rueckwand', welle: 'farbe_welle', mutter: 'farbe_mutter' };
+function parameterJson() {
+  const p = leseFelder() || A?.p || STD_UI, o = {};
+  for (const k of Object.keys(STANDARD)) o[k] = p[k] ?? null;
+  for (const t of TEILE) o[PY_FARBE[t.id]] = farben[t.id][0];
+  return JSON.stringify(o, null, 2) + '\n';
+}
+const meldung = t => { $('#meldung').textContent = t; };
+const ladeDownloads = (window.claude && typeof window.claude.use === 'function') ? window.claude.use('downloads').catch(() => null) : Promise.resolve('lokal');
+ladeDownloads.then(dl => { if (!dl) { $('#exportknoepfe').hidden = true; meldung('Dateien lassen sich in dieser Ansicht nicht speichern. Die Parameter können kopiert werden.'); } });
+async function speichere(name, daten) {
+  const dl = await ladeDownloads;
+  if (dl === 'lokal') {
+    const url = URL.createObjectURL(daten instanceof Blob ? daten : new Blob([daten]));
+    const l = document.createElement('a'); l.href = url; l.download = name; document.body.appendChild(l); l.click(); l.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 20000); meldung('Gespeichert: ' + name); return;
+  }
+  if (!dl) { meldung('Speichern ist in dieser Ansicht nicht möglich.'); return; }
+  try { await dl.save({ filename: name, data: daten }); meldung('Gespeichert: ' + name); }
+  catch (e) {
+    const c = e && e.code;
+    meldung(c === 'declined' ? 'Speichern abgebrochen.' : c === 'host_unavailable' ? 'Diese App kann keine Dateien speichern. Bitte die Seite im Browser öffnen.'
+      : c === 'rate_limited' ? 'Bitte kurz warten und erneut versuchen.' : c === 'too_large' ? 'Datei zu groß für diese Ansicht. Einzelteile oder „schnell“ wählen.'
+      : 'Speichern nicht möglich' + (c ? ' (' + c + ').' : '.'));
+  }
+}
+const exportNetze = {};
+function netzFuerExport(id) {
+  if (!exportNetze[netzStand]) { for (const k in exportNetze) delete exportNetze[k]; exportNetze[netzStand] = {}; }
+  const c = exportNetze[netzStand];
+  return c[id] || (c[id] = exportNetz(roh[id]));
+}
+async function mitArbeit(text, f) {
+  if (!roh) { meldung('Das Modell ist noch nicht fertig.'); return; }
+  meldung(text); await pause(); await pause();
+  try { await f(); } catch (e) { meldung('Fehler beim Export: ' + e.message); }
+}
+const stepTeil = id => { const t = TEILE.find(x => x.id === id); return stepDatei(t.datei, [{ name: t.name, netz: netzFuerExport(id) }], [zuRgb(farben[id][0])]); };
+const stepBaugruppe = () => stepDatei('Turbolader_Verdichter_Baugruppe', TEILE.map(t => ({ name: t.name, netz: netzFuerExport(t.id) })), TEILE.map(t => zuRgb(farben[t.id][0])));
+const kennung = () => 'D2-' + String(Math.round(A.d2 * 10) / 10).replace('.', ',');
+$('#e_stp').addEventListener('click', () => mitArbeit('STEP wird erzeugt …', async () => { const id = $('#e_teil').value; await speichere(TEILE.find(t => t.id === id).datei + '.stp', stepTeil(id)); }));
+$('#e_stl').addEventListener('click', () => mitArbeit('STL wird erzeugt …', async () => { const id = $('#e_teil').value; await speichere(TEILE.find(t => t.id === id).datei + '.stl', stlDatei(netzFuerExport(id))); }));
+$('#e_bg').addEventListener('click', () => mitArbeit('STEP-Baugruppe wird erzeugt …', async () => speichere(`Turbolader_Verdichter_Baugruppe_${kennung()}.stp`, stepBaugruppe())));
+$('#e_json').addEventListener('click', () => speichere('parameter_verwendet.json', parameterJson()));
+$('#e_png').addEventListener('click', () => {
+  if (!renderer) { meldung('Keine 3D-Ansicht vorhanden.'); return; }
+  renderer.render(scene, kamera);
+  canvas.toBlob(b => b ? speichere(`Turbolader_${A ? kennung() : 'Ansicht'}.png`, b) : meldung('Bild nicht möglich.'), 'image/png');
+});
+$('#e_zip').addEventListener('click', () => mitArbeit('ZIP wird erzeugt (STEP, STL, Bericht) …', async () => {
+  const dateien = [{ name: 'Turbolader_Verdichter_Baugruppe.stp', daten: stepBaugruppe() }];
+  for (const t of TEILE) { dateien.push({ name: t.datei + '.stp', daten: stepTeil(t.id) }); await pause(); }
+  for (const t of TEILE) dateien.push({ name: 'STL/' + t.datei + '.stl', daten: stlDatei(netzFuerExport(t.id)) });
+  dateien.push({ name: 'parameter_verwendet.json', daten: parameterJson() }, { name: 'Auslegungsbericht.md', daten: berichtMarkdown() });
+  meldung('ZIP wird gepackt …'); await pause();
+  await speichere(`Turbolader_${kennung()}.zip`, new Blob([await zipDatei(dateien)]));
+}));
+$('#e_kopie').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(parameterJson()); meldung('Parameter kopiert. In eine .json-Datei einfügen und mit generator.py --parameter verwenden.'); }
+  catch { meldung('Kopieren nicht möglich.'); }
+});
+
+// ---------------------------------------------------------------- Start
+let start = { ...STD_UI };
+try { const s = JSON.parse(localStorage.getItem('turbolader.parameter') || 'null'); if (s && typeof s === 'object') start = { ...STD_UI, ...s }; } catch {}
+setzeFelder(start);
+if (!renderer) status('WebGL ist hier nicht verfügbar: keine 3D-Ansicht. Auslegung und Export funktionieren trotzdem.', 0);
+wendeFarbenAn();
+groesse();
+baue();
+// ==OBERFLAECHE-ENDE==
+</script>
+</body>
+</html>

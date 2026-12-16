@@ -25,6 +25,24 @@ python generator.py --d2 60
 Windows: `start.bat --d2 60` (installiert CadQuery beim ersten Start).
 Laufzeit 1–3 Minuten. Ergebnis im Ordner `ausgabe/` (ändern mit `--ausgabe ordner`).
 
+## HTML-Version mit freier Farbwahl
+
+`generator.html` im Browser öffnen (Internet nötig für die 3D-Bibliothek), keine Installation.
+
+- gleiche Auslegung wie `auslegung.py`, Modell aller fünf Teile in 3D (drehen, zoomen)
+- Farbe und Oberfläche je Teil frei wählbar, Farbschemata, Hintergrundfarbe
+- Halbschnitt, Explosionsansicht, Spaltprüfung, Massen, Bericht
+- Export: STEP-Baugruppe und Einzelteile mit Farben, STL, ZIP mit allem, Bild (PNG)
+- STEP/STL aus dem Browser sind Netzmodelle (Dreiecke). Exakte Flächen: „Parameter (JSON)“
+  speichern und `python generator.py --parameter parameter_verwendet.json` – die gewählten
+  Farben werden übernommen.
+
+## Farben
+
+Jedes Teil hat einen Farbparameter (Hex `#rrggbb`), z. B.
+`python generator.py --farbe_gehaeuse "#c8371e" --farbe_rad "#d6d9de"`.
+Parameter: `farbe_rad`, `farbe_gehaeuse`, `farbe_rueckwand`, `farbe_welle`, `farbe_mutter`.
+
 ## Größe und Betriebspunkt
 
 Die Baugröße folgt aus diesen Werten (alles andere wird ausgelegt):

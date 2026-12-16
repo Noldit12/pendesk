@@ -85,6 +85,13 @@ class Parameter:
     werkstoff_gehaeuse: str = _p("AlSi7Mg0.3", "Werkstoff Gehäuse und Rückwand", "-", "Werkstoffe",
                                  ["AlSi7Mg0.3", "EN-AW-6082", "AlSi10Mg-AM"])
 
+    # ------------------------------------------------------------------- Farben
+    farbe_rad: str = _p("#ccd1db", "Farbe Verdichterrad im STEP (Hex #rrggbb)", "-", "Farben")
+    farbe_gehaeuse: str = _p("#8c99ab", "Farbe Verdichtergehäuse im STEP (Hex #rrggbb)", "-", "Farben")
+    farbe_rueckwand: str = _p("#667385", "Farbe Rückwand im STEP (Hex #rrggbb)", "-", "Farben")
+    farbe_welle: str = _p("#4d4d54", "Farbe Welle im STEP (Hex #rrggbb)", "-", "Farben")
+    farbe_mutter: str = _p("#bf9e40", "Farbe Wellenmutter im STEP (Hex #rrggbb)", "-", "Farben")
+
     # ------------------------------------------------------------------ Ausgabe
     feinheit: int = _p(64, "Stützpunkte je Schaufelprofil (Genauigkeit der Flächen)", "-", "Ausgabe")
 

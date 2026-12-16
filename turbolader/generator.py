@@ -30,13 +30,26 @@ sys.path.insert(0, HIER)
 from parameter import Parameter  # noqa: E402
 from auslegung import Auslegung, METRISCH, DICHTE_STAHL  # noqa: E402
 
-FARBEN = {
-    "Verdichterrad": (0.80, 0.82, 0.86),
-    "Verdichtergehaeuse": (0.55, 0.60, 0.67),
-    "Rueckwand": (0.40, 0.45, 0.52),
-    "Welle": (0.30, 0.30, 0.33),
-    "Wellenmutter": (0.75, 0.62, 0.25),
+# Teil -> Farbparameter (Hex #rrggbb, frei wählbar, auch im HTML-Generator)
+FARB_PARAMETER = {
+    "Verdichterrad": "farbe_rad",
+    "Verdichtergehaeuse": "farbe_gehaeuse",
+    "Rueckwand": "farbe_rueckwand",
+    "Welle": "farbe_welle",
+    "Wellenmutter": "farbe_mutter",
 }
+
+
+def hex_farbe(text: str) -> tuple[float, float, float]:
+    """'#rrggbb' oder 'rrggbb' -> (r, g, b) im Bereich 0..1."""
+    h = str(text).strip().lstrip("#")
+    if len(h) != 6 or any(c not in "0123456789abcdefABCDEF" for c in h):
+        raise ValueError(f"Ungültige Farbe '{text}': erwartet wird #rrggbb, z. B. #c8371e.")
+    return tuple(int(h[i:i + 2], 16) / 255.0 for i in (0, 2, 4))
+
+
+def farben(p: Parameter) -> dict[str, tuple[float, float, float]]:
+    return {teil: hex_farbe(getattr(p, name)) for teil, name in FARB_PARAMETER.items()}
 
 
 def _cli() -> argparse.ArgumentParser:
@@ -180,6 +193,10 @@ def bericht(a: Auslegung, teile: dict, pruef: dict, pfad: str, dateien: list[str
     w(f"| 5 | Wellenmutter M{a.d_welle} ({gew}) | 1 | 05_Wellenmutter.stp, ISO 4032 | Stahl 8 | {z(teile['Wellenmutter']['m']['masse'] * 1000, 1)} g |")
     w(f"| 6 | Zylinderschraube M{a.m_schraube}×{l_schr} | {p.schrauben_anzahl} | ISO 4762 | 8.8 | - |")
     w(f"| 7 | O-Ring {z(di, 1)}×{z(a.oring, 1)} | 1 | ISO 3601 (nächste Normgröße) | FKM | - |\n")
+    w("## Farben (STEP)\n")
+    for teil, name in FARB_PARAMETER.items():
+        w(f"- {teil}: `{getattr(p, name)}`")
+    w("")
     w("## Fertigungshinweise\n")
     w(f"- Zentrierung Rückwand im Gehäuse: Ø{z(2 * a.r_zentrier, 2)} H7/g6, O-Ring-Nut {z(a.nut_breite, 2)} × {z(a.nut_tiefe, 2)}.")
     w(f"- Gewinde im Gehäuse: M{a.m_schraube}, Kernloch Ø{a.kernloch}, nutzbare Tiefe {z(a.gewindetiefe, 1)}, "
@@ -215,6 +232,8 @@ def main(argv=None):
         v = getattr(args, f.name)
         if v is not None:
             setattr(p, f.name, v)
+
+    FARBEN = farben(p)                               # früh prüfen, bevor die lange CAD-Erzeugung startet
 
     import cadquery as cq
     from verdichterrad import erstelle_verdichterrad
